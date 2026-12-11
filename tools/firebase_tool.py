@@ -182,6 +182,35 @@ def get_doc(path):
     return http("GET", f"{db()}/{path}", None, {"Authorization": "Bearer " + token()})
 
 
+def createdb(project, location):
+    """Aktifkan Firestore API lalu buat database (default) — pakai login Firebase CLI."""
+    c = json.load(open(os.path.expanduser("~/.config/configstore/firebase-tools.json")))
+    d = urllib.parse.urlencode({"grant_type": "refresh_token", "refresh_token": c["tokens"]["refresh_token"],
+        "client_id": "563584335869-fgrhgmd47bqnekij5i8b5pr03ho849e6.apps.googleusercontent.com",
+        "client_secret": "j9iVZfS8kkCEFUPaAeJV0sAi"}).encode()
+    tok = json.load(urllib.request.urlopen("https://oauth2.googleapis.com/token", d))["access_token"]
+
+    def call(u, b):
+        r = urllib.request.Request(u, data=json.dumps(b).encode(), method="POST",
+                                   headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+        try:
+            urllib.request.urlopen(r, timeout=60)
+            return ""
+        except urllib.error.HTTPError as e:
+            return e.read().decode(errors="replace")[:300]
+
+    call(f"https://serviceusage.googleapis.com/v1/projects/{project}/services/firestore.googleapis.com:enable", {})
+    for i in range(8):
+        time.sleep(20)
+        err = call(f"https://firestore.googleapis.com/v1/projects/{project}/databases?databaseId=%28default%29",
+                   {"locationId": location, "type": "FIRESTORE_NATIVE"})
+        if not err or "ALREADY_EXISTS" in err:
+            time.sleep(15)
+            print("   ✓ database Firestore siap (" + location + ")")
+            return
+    raise SystemExit("Gagal membuat database: " + err)
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if not a:
@@ -203,6 +232,8 @@ if __name__ == "__main__":
             k, v = kv.split("=", 1)
             c[k] = v
         store(c)
+    elif a[0] == "createdb":
+        createdb(a[1], a[2])
     elif a[0] == "uid":
         print(load().get("uid", ""))
     else:

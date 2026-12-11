@@ -132,14 +132,10 @@ OWNER_UID="$($FT uid)"
 say "7/9 Database Firestore & aturannya"
 firebase firestore:databases:list --project "$PROJECT" --json >"$W/dbs.json" 2>/dev/null || true
 if ! grep -q '(default)' "$W/dbs.json"; then
-  if firebase firestore:databases:create "(default)" --location asia-southeast2 --project "$PROJECT" >"$W/db.log" 2>&1; then
-    ok "database dibuat (Jakarta)"; sleep 5
-  else
-    warn "database belum bisa dibuat otomatis: $(tail -n1 "$W/db.log")"
-    echo "   Buat manual: Firebase Console → Firestore Database → Create database"
-    echo "   → lokasi asia-southeast2 (Jakarta) → Production mode → Create. Lalu tekan Enter."
-    read -r _
-  fi
+  echo "   Mengaktifkan Firestore & membuat database di Jakarta (±1–2 menit)…"
+  python3 "$ROOT/tools/firebase_tool.py" createdb "$PROJECT" asia-southeast2 || {
+    warn "database belum bisa dibuat otomatis — buat di Firebase Console → Firestore Database, lalu tekan Enter."
+    read -r _; }
 fi
 cp "$ROOT/firebase/firebase.json" "$W/firebase.json"
 sed "s/__OWNER_UID__/$OWNER_UID/" "$ROOT/firebase/firestore.rules" >"$W/firestore.rules"

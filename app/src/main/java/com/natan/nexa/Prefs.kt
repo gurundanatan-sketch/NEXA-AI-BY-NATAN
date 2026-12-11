@@ -29,6 +29,7 @@ class Prefs(context: Context) {
     }
 
     companion object {
+        const val LIVE_DEFAULT = "gemini-2.5-flash-native-audio-preview-12-2025"
         /** key → nilai default. Tipe default menentukan tipe penyimpanan. */
         /** Kolom kunci API: di layar ditampilkan kosong bila memakai kunci bawaan. */
         val KEY_FIELDS = setOf("gemini_key", "tt_api_key")
@@ -64,7 +65,7 @@ class Prefs(context: Context) {
             "live_voice_spec" to "",
             "gemini_key" to "",
             "agent_model" to "gemini-3.8-flash",
-            "live_model" to "gemini-3.8-live",
+            "live_model" to LIVE_DEFAULT,           // standar & hemat kuota (tier gratis AI Studio)
             "live_voice" to "Kore",
             // Suara Gemini otomatis: satu saklar, satu pilihan suara untuk semua (perintah, Live, video).
             "gemini_voice_auto" to true,
@@ -181,7 +182,10 @@ class Prefs(context: Context) {
     // ---------------------------------------------------------------- named (dipakai kode lama)
     var geminiApiKey: String get() = str("gemini_key"); set(v) = put("gemini_key", v)
     var agentModel: String get() = str("agent_model"); set(v) = put("agent_model", v)
-    var liveModel: String get() = str("live_model"); set(v) = put("live_model", v)
+    /** Model Live; nilai lama (gemini-3.8-live / kosong) otomatis diganti model standar hemat kuota. */
+    var liveModel: String
+        get() = str("live_model").trim().let { if (it.isBlank() || it == "gemini-3.8-live") LIVE_DEFAULT else it }
+        set(v) = put("live_model", v)
     /** true = semua suara memakai Gemini otomatis (tanpa isi kode/model manual). */
     val geminiAuto: Boolean get() = bool("gemini_voice_auto") && geminiApiKey.isNotEmpty()
     /** Suara Live (Gemini native audio hanya mendukung suara Gemini). */

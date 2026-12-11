@@ -252,8 +252,8 @@ class LiveSession(
     /** Kunci ditolak sebelum tersambung → coba cara masuk berikutnya (header → ?key= → token sementara). */
     /** Model Live cadangan bila model pilihan tidak tersedia untuk kunci ini. */
     private val liveModels: List<String> get() = listOf(prefs.liveModel,
-        "gemini-2.5-flash-native-audio-preview-12-2025", "gemini-2.5-flash-native-audio-preview-09-2025",
-        "gemini-live-2.5-flash-preview", "gemini-2.0-flash-live-001").filter { it.isNotBlank() }.distinct()
+        "gemini-2.5-flash-native-audio-preview-12-2025", "gemini-3.1-flash-live-preview",
+        "gemini-2.5-flash-native-audio-preview-09-2025").filter { it.isNotBlank() }.distinct()
     private var modelIdx = 0
     private val currentModel: String get() = liveModels.getOrElse(modelIdx) { prefs.liveModel }
 
@@ -404,6 +404,8 @@ class LiveSession(
             .put("model", "models/$currentModel")
             .put("generationConfig", JSONObject()
                 .put("responseModalities", JSONArray().put("AUDIO"))
+                // Hemat kuota: model 2.5 native audio tanpa "berpikir" panjang (lebih cepat & lebih sedikit token)
+                .apply { if (currentModel.startsWith("gemini-2.5")) put("thinkingConfig", JSONObject().put("thinkingBudget", 0)) }
                 .put("speechConfig", JSONObject().put("voiceConfig", JSONObject()
                     .put("prebuiltVoiceConfig", JSONObject().put("voiceName", prefs.liveVoice)))))
             .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
@@ -413,7 +415,9 @@ class LiveSession(
             .put("inputAudioTranscription", JSONObject())
             .put("outputAudioTranscription", JSONObject())
             // Sesi lebih panjang: konteks lama dipadatkan otomatis
-            .put("contextWindowCompression", JSONObject().put("slidingWindow", JSONObject()))
+            // Hemat kuota: riwayat dipadatkan saat > 16 rb token (tiap jawaban tidak membaca ulang obrolan yang panjang)
+            .put("contextWindowCompression", JSONObject().put("triggerTokens", "16000")
+                .put("slidingWindow", JSONObject().put("targetTokens", "8000")))
             // Sambung ulang tanpa kehilangan obrolan (Live aktif tanpa batas waktu)
             .put("sessionResumption", JSONObject().apply { resumeHandle?.let { put("handle", it) } })
         return JSONObject().put("setup", setup)
