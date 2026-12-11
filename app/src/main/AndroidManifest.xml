@@ -7,11 +7,6 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Tampil di atas aplikasi lain: agar Nexa bisa dipanggil dari mana saja -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <!-- Impor audio & video dari galeri (kloning suara, narasi suara asli, musik latar) -->
-    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
-    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <!-- Suara Live lewat headset Bluetooth -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
@@ -19,7 +14,6 @@
     <!-- Berjalan di latar belakang (Live & wake word "Nexa") -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -113,12 +107,6 @@
             android:name=".wake.WakeWordService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
-
-        <!-- Render video di dalam aplikasi -->
-        <service
-            android:name=".studio.StudioService"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
 
         <!-- Tombol Pengaturan Cepat -->
         <service

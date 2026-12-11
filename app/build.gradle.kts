@@ -15,7 +15,7 @@ android {
         // APK baru selalu bisa menimpa versi lama (dengan tanda tangan yang sama).
         val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
         versionCode = 100 + run
-        versionName = "7.2.$run"
+        versionName = "8.0.$run"
 
         // Alamat server NEXA dari GitHub Secrets (tools/setup_server.sh).
         fun secret(name: String) = "\"" + (System.getenv(name) ?: "").trim()
@@ -23,11 +23,13 @@ android {
         // Hanya alamat server & token aplikasi yang masuk APK — kunci API tetap di server.
         buildConfigField("String", "SERVER_URL", secret("NEXA_SERVER_URL"))
         buildConfigField("String", "APP_TOKEN", secret("NEXA_APP_TOKEN"))
-        // Mode mandiri (tanpa server): kunci API & rahasia Premium dari GitHub Secrets (diatur lewat Termux).
-        buildConfigField("String", "GEMINI_KEY", secret("NEXA_GEMINI_KEY"))
-        buildConfigField("String", "FISH_KEY", secret("NEXA_FISH_KEY"))
-        buildConfigField("String", "TIKTOK_KEY", secret("NEXA_TIKTOK_KEY"))
+        // Rahasia kode Premium (Premium sementara dinonaktifkan — lihat Premium.kt)
         buildConfigField("String", "PREMIUM_SECRET", secret("NEXA_PREMIUM_SECRET"))
+        // Firebase (login email/Google, kunci TikTok & katalog sound effect) — diisi tools/setup_firebase.sh
+        buildConfigField("String", "FB_API_KEY", secret("NEXA_FB_API_KEY"))
+        buildConfigField("String", "FB_PROJECT_ID", secret("NEXA_FB_PROJECT_ID"))
+        buildConfigField("String", "FB_WEB_CLIENT_ID", secret("NEXA_FB_WEB_CLIENT_ID"))
+        // Kunci Gemini TIDAK ditanam: setiap pengguna memakai kunci Gemini miliknya sendiri.
     }
 
     buildFeatures {
@@ -80,9 +82,8 @@ dependencies {
     implementation("com.google.android.material:material:1.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")   // WebSocket: Gemini Live & TikTok
-    // Perakit video di HP (pengganti FFmpeg)
-    implementation("androidx.media3:media3-transformer:1.5.1")
-    implementation("androidx.media3:media3-effect:1.5.1")
-    implementation("androidx.media3:media3-common:1.5.1")
-    implementation("com.google.guava:guava:33.3.1-android")
+    // Login Google (Credential Manager) → Firebase Auth
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 }

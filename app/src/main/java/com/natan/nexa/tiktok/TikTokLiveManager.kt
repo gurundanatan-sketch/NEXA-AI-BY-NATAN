@@ -44,7 +44,7 @@ object TikTokLiveManager {
     /** Event untuk UI (feed), sudah berisi kalimat yang dibacakan. */
     var onEvent: ((JSONObject) -> Unit)? = null
 
-    private data class Speech(val text: String, val priority: Int)
+    private data class Speech(val text: String, val priority: Int, val sfx: String = "")
     private val queue = Channel<Speech>(Channel.UNLIMITED)
     private var queued = 0
     private val cooldown = ConcurrentHashMap<String, Long>()
@@ -66,24 +66,28 @@ object TikTokLiveManager {
         p.put("tt_username", user)
         startSpeaker()
         resetStats(user)
-        val key = p.str("tt_api_key")
+        val ownKey = p.raw("tt_api_key").trim()
         val enc = java.net.URLEncoder.encode(user, "UTF-8")
 
-        when (val provider = p.str("tt_provider")) {
+        // Selalu Euler Stream (kunci dari Firebase). TikTool hanya bila pengguna mengisi kuncinya sendiri.
+        when (val provider = p.str("tt_provider").takeIf { it == "tiktool" && ownKey.isNotBlank() } ?: "euler") {
             "euler", "tiktool" -> {
-                if (key.isBlank()) {
-                    emitInfo("Isi API key ${if (provider == "euler") "Euler Stream (eulerstream.com)" else "TikTool (tik.tools)"} di Pengaturan TikTok")
-                    return "GAGAL: API key TikTok belum diisi"
-                }
-                val url = when {
-                    key == com.natan.nexa.Route.SERVER ->
-                        "${com.natan.nexa.Route.wsBase()}/tiktok-ws?provider=$provider&uniqueId=$enc"
-                    provider == "euler" -> "wss://ws.eulerstream.com?uniqueId=$enc&apiKey=$key"
-                    else -> "wss://api.tik.tools?uniqueId=$enc&apiKey=$key"
-                }
                 direct = true
-                openSocket(url)
                 emitInfo("Menyambung langsung ke live @$user…")
+                scope.launch {
+                    // Kunci Euler Stream milik pembuat aplikasi diambil dari Firebase (pengguna tidak perlu isi apa-apa).
+                    val key = ownKey.ifBlank {
+                        try { withContext(Dispatchers.IO) { com.natan.nexa.cloud.Fire.tiktokKey(app) } }
+                        catch (e: Exception) { emitInfo("Kunci TikTok belum siap: ${e.message}"); return@launch }
+                    }
+                    val url = when {
+                        key == com.natan.nexa.Route.SERVER ->
+                            "${com.natan.nexa.Route.wsBase()}/tiktok-ws?provider=$provider&uniqueId=$enc"
+                        provider == "euler" -> "wss://ws.eulerstream.com?uniqueId=$enc&apiKey=$key"
+                        else -> "wss://api.tik.tools?uniqueId=$enc&apiKey=$key"
+                    }
+                    openSocket(url)
+                }
             }
             else -> {
                 direct = false
@@ -290,8 +294,15 @@ object TikTokLiveManager {
 
         val text = fill(randomTemplate(p.str(tplKey)), vars)
         ev.put("speech", text)
+        // Sound effect untuk event ini (hadiah besar boleh punya sound sendiri)
+        val sfx = if (!p.bool("tt_sfx_on")) "" else {
+            val big = type == "gift" && (ev.optJSONObject("gift")?.optInt("totalCoins") ?: 0) >= p.int("tt_sfx_big_coins")
+            val k = when (type) { "guest_request" -> "guest"; else -> type }
+            Sfx.url(p.str("tt_sfx_gift_big")).takeIf { big && it.isNotBlank() } ?: Sfx.url(p.str("tt_sfx_$k"))
+        }
+        if (sfx.isNotBlank()) ev.put("sfx", true)
         onEvent?.invoke(ev)
-        if (!p.bool(enabledKey) || paused || text.isBlank()) return
+        if (!p.bool(enabledKey) || paused || (text.isBlank() && sfx.isBlank())) return
 
         // Cooldown per orang per jenis (gift & permintaan tamu tidak dibatasi)
         if (type !in setOf("gift", "guest_request")) {
@@ -301,7 +312,7 @@ object TikTokLiveManager {
             if (now - last < p.int("tt_cooldown_sec") * 1000L) return
             cooldown[key] = now
         }
-        enqueue(Speech(text, priority), p.int("tt_queue_max"))
+        enqueue(Speech(text, priority, sfx), p.int("tt_queue_max"))
     }
 
     private fun looksLikeQuestion(c: String, name: String) =
@@ -358,7 +369,10 @@ object TikTokLiveManager {
                 val ctx = appContext ?: continue
                 val p = Prefs(ctx)
                 val v = voice ?: continue
-                try {
+                if (s.sfx.isNotBlank()) try {
+                    Sfx.play(ctx, s.sfx, p.int("tt_sfx_vol"), p.int("tt_sfx_max_sec"))
+                } catch (_: Exception) {}
+                if (s.text.isNotBlank()) try {
                     v.speak(s.text, p.str("tt_engine"), p.float("tt_rate"))
                 } catch (_: Exception) {}
                 delay(150)

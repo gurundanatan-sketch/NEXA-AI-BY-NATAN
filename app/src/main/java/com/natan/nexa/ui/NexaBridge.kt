@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -21,8 +20,17 @@ import com.natan.nexa.live.LiveVoiceService
 import com.natan.nexa.media.MediaClient
 import com.natan.nexa.notify.NexaNotificationListener
 import com.natan.nexa.tiktok.TikTokLiveManager
-import com.natan.nexa.studio.StudioApi
-import com.natan.nexa.studio.VideoJobs
+import com.natan.nexa.cloud.Fire
+import com.natan.nexa.cloud.MyInstants
+import com.natan.nexa.tiktok.Sfx
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.natan.nexa.voice.Http
 import com.natan.nexa.voice.VoiceOutput
 import com.natan.nexa.wake.WakeWordService
@@ -45,8 +53,6 @@ class NexaBridge(private val act: MainActivity) {
     private val prefs = Prefs(ctx)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val system = SystemActions(ctx)
-    private var recorder: MediaRecorder? = null
-    private var recordFile: File? = null
 
     private fun emit(type: String, data: JSONObject = JSONObject()) =
         act.emit(JSONObject().put("type", type).put("data", data))
@@ -67,8 +73,6 @@ class NexaBridge(private val act: MainActivity) {
             .put("accessibility", NexaAccessibilityService.isRunning)
             .put("notifications", NexaNotificationListener.isRunning)
             .put("mic", has(Manifest.permission.RECORD_AUDIO))
-        .put("media", if (Build.VERSION.SDK_INT >= 33) has(Manifest.permission.READ_MEDIA_AUDIO) && has(Manifest.permission.READ_MEDIA_VIDEO)
-            else has(Manifest.permission.READ_EXTERNAL_STORAGE))
             .put("phone", has(Manifest.permission.ANSWER_PHONE_CALLS))
             .put("postNotif", Build.VERSION.SDK_INT < 33 || has(Manifest.permission.POST_NOTIFICATIONS))
             .put("battery", pm.isIgnoringBatteryOptimizations(ctx.packageName))
@@ -76,6 +80,8 @@ class NexaBridge(private val act: MainActivity) {
             .put("wake", WakeWordService.isRunning)
             .put("tiktok", TikTokLiveManager.connected)
             .put("apiKey", prefs.geminiApiKey.isNotBlank())
+            .put("overlay", Settings.canDrawOverlays(ctx))
+            .put("bt", Build.VERSION.SDK_INT < 31 || has(Manifest.permission.BLUETOOTH_CONNECT))
             .put("name", prefs.assistantName)
             .put("version", ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName)
             .toString()
@@ -104,9 +110,6 @@ class NexaBridge(private val act: MainActivity) {
         val perms = mutableListOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.ANSWER_PHONE_CALLS)
         if (Build.VERSION.SDK_INT >= 33) perms += Manifest.permission.POST_NOTIFICATIONS
         if (Build.VERSION.SDK_INT >= 31) perms += Manifest.permission.BLUETOOTH_CONNECT
-        // Akses audio & video galeri (impor sampel kloning, narasi suara asli, musik latar)
-        if (Build.VERSION.SDK_INT >= 33) { perms += Manifest.permission.READ_MEDIA_AUDIO; perms += Manifest.permission.READ_MEDIA_VIDEO }
-        else perms += Manifest.permission.READ_EXTERNAL_STORAGE
         act.permissionLauncher.launch(perms.toTypedArray())
     }
 
@@ -118,10 +121,26 @@ class NexaBridge(private val act: MainActivity) {
         .put("notifications", androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName))
         .put("battery", (ctx.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager)
             .isIgnoringBatteryOptimizations(ctx.packageName))
+        .put("phone", has(Manifest.permission.ANSWER_PHONE_CALLS))
+        .put("postNotif", Build.VERSION.SDK_INT < 33 || has(Manifest.permission.POST_NOTIFICATIONS))
+        .put("bt", Build.VERSION.SDK_INT < 31 || has(Manifest.permission.BLUETOOTH_CONNECT))
+        .put("runtime", has(Manifest.permission.RECORD_AUDIO) && has(Manifest.permission.ANSWER_PHONE_CALLS) &&
+            (Build.VERSION.SDK_INT < 33 || has(Manifest.permission.POST_NOTIFICATIONS)) &&
+            (Build.VERSION.SDK_INT < 31 || has(Manifest.permission.BLUETOOTH_CONNECT)))
         .put("restricted_hint", Build.VERSION.SDK_INT >= 33)
+        .put("sdk", Build.VERSION.SDK_INT)
         .toString()
 
+    /** Layar izin pertama kali sudah selesai. */
+    @JavascriptInterface fun setOnboarded() = prefs.put("onboarded", true)
+
     @JavascriptInterface fun copyText(text: String) { act.runOnUiThread { SystemActions(ctx).copyText(text) } }
+
+    /** Teks yang sedang disalin (untuk menempel kunci Gemini dengan satu tombol). */
+    @JavascriptInterface fun pasteText(): String = try {
+        val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+        cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString().orEmpty()
+    } catch (e: Exception) { "" }
 
     /** ID perangkat untuk kode Premium (unik per HP + aplikasi). */
     @JavascriptInterface fun deviceId(): String = com.natan.nexa.Route.device
@@ -133,36 +152,149 @@ class NexaBridge(private val act: MainActivity) {
         else LiveVoiceService.session?.sendSystemNote(command)
     }
 
+    // ------------------------------------------------------------------ Firebase: akun, profil, saran, sound
     /**
-     * Panggilan ke server NEXA (akun, profil, premium, saran). Hasil dikirim sebagai event
-     * "api" {id, ok, status, data} supaya UI tidak macet.
+     * Semua urusan Firebase. JS: Android.fb(id, aksi, json) → event "api" {id, ok, status, data}.
+     * Aksi: status, register, login, google, reset, me, save_profile, logout,
+     *       fb_send, fb_mine, fb_all, fb_reply, sounds, sound_search.
      */
-    @JavascriptInterface fun api(id: String, method: String, path: String, body: String) {
+    @JavascriptInterface fun fb(id: String, action: String, json: String) {
         scope.launch {
             val out = JSONObject().put("id", id)
             try {
-                require(com.natan.nexa.Route.active) { "Server NEXA belum diatur (jalankan tools/setup_server.sh di Termux)" }
-                val (code, text) = withContext(Dispatchers.IO) {
-                    val c = com.natan.nexa.Route.openServer(path).apply {
-                        requestMethod = method
-                        connectTimeout = 15_000; readTimeout = 30_000
-                        if (method == "POST") {
-                            doOutput = true
-                            setRequestProperty("Content-Type", "application/json")
-                            outputStream.use { it.write(body.toByteArray()) }
-                        }
-                    }
-                    val rc = c.responseCode
-                    rc to ((if (rc in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: "{}")
-                }
-                val data = try { JSONObject(text) } catch (e: Exception) { JSONObject().put("error", text.take(200)) }
-                out.put("ok", code in 200..299).put("status", code).put("data", data)
+                val body = if (json.isBlank()) JSONObject() else JSONObject(json)
+                val data = if (action == "google") {
+                    val token = googleIdToken()
+                    withContext(Dispatchers.IO) { afterLogin(Fire.signInGoogle(ctx, token), "") }
+                } else withContext(Dispatchers.IO) { fbAction(action, body) }
+                out.put("ok", true).put("status", 200).put("data", data)
+            } catch (e: GetCredentialCancellationException) {
+                out.put("ok", false).put("status", 0).put("data", JSONObject().put("error", "Login Google dibatalkan"))
+            } catch (e: NoCredentialException) {
+                out.put("ok", false).put("status", 0).put("data", JSONObject().put("error",
+                    "Tidak ada akun Google di HP ini. Tambahkan akun Google di Pengaturan HP → Akun, lalu coba lagi."))
+            } catch (e: GetCredentialException) {
+                out.put("ok", false).put("status", 0).put("data", JSONObject().put("error", "Login Google gagal: ${e.message ?: e.type}"))
+            } catch (e: Fire.FireError) {
+                out.put("ok", false).put("status", e.code).put("data", JSONObject().put("error", e.message))
             } catch (e: Exception) {
                 out.put("ok", false).put("status", 0).put("data", JSONObject().put("error", e.message ?: "Gagal terhubung"))
             }
             emit("api", out)
         }
     }
+
+    /** Akun Google di HP → token Google (Credential Manager). */
+    private suspend fun googleIdToken(): String {
+        if (!Fire.googleReady) throw Fire.FireError("Login Google belum diatur pembuat aplikasi (tools/setup_firebase.sh)")
+        val option = GetSignInWithGoogleOption.Builder(com.natan.nexa.BuildConfig.FB_WEB_CLIENT_ID).build()
+        val req = GetCredentialRequest.Builder().addCredentialOption(option).build()
+        val cred = CredentialManager.create(act).getCredential(act, req).credential
+        if (cred is CustomCredential) return GoogleIdTokenCredential.createFrom(cred.data).idToken
+        throw Fire.FireError("Akun Google tidak dikenali")
+    }
+
+    private fun pub(d: JSONObject) = JSONObject()
+        .put("uid", prefs.raw("fb_uid"))
+        .put("login", d.optString("email").ifBlank { prefs.raw("fb_email") })
+        .put("name", d.optString("name"))
+        .put("username", d.optString("username"))
+        .put("bio", d.optString("bio"))
+        .put("photo", d.optString("photo"))
+        .put("created", d.optLong("created"))
+        .put("owner", prefs.bool("fb_owner"))
+
+    /** Setelah login: ambil/buat profil di Firestore (users/{uid}) & cek pembuat aplikasi. */
+    private fun afterLogin(r: JSONObject, name: String): JSONObject {
+        val uid = prefs.raw("fb_uid")
+        val email = r.optString("email").ifBlank { prefs.raw("fb_email") }
+        val fallback = JSONObject()
+            .put("name", name.ifBlank { r.optString("displayName").ifBlank { r.optString("fullName") }.ifBlank { email.substringBefore('@') } })
+            .put("email", email).put("username", "").put("bio", "").put("photo", r.optString("photoUrl"))
+            .put("created", System.currentTimeMillis())
+        var warn = ""
+        val doc = try {
+            Fire.get(ctx, "users/$uid") ?: Fire.set(ctx, "users/$uid", fallback)
+        } catch (e: Exception) { warn = e.message.orEmpty(); fallback }
+        Fire.checkOwner(ctx)
+        return JSONObject().put("session", uid).put("profile", pub(doc)).put("warning", warn)
+    }
+
+    private fun needLogin(): String {
+        if (!Fire.signedIn(ctx)) throw Fire.FireError("Sesi login habis, silakan masuk lagi.", 401)
+        return prefs.raw("fb_uid")
+    }
+
+    private fun fbAction(action: String, b: JSONObject): JSONObject = when (action) {
+        "status" -> JSONObject().put("configured", Fire.configured).put("google", Fire.googleReady)
+            .put("signedIn", Fire.signedIn(ctx)).put("owner", prefs.bool("fb_owner"))
+        "register", "login" -> {
+            val email = b.optString("email").trim().lowercase()
+            val pass = b.optString("password")
+            if (!Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$").matches(email)) throw Fire.FireError("Masukkan alamat email yang benar.")
+            if (pass.length < 6) throw Fire.FireError("Kata sandi minimal 6 karakter.")
+            val r = if (action == "register") Fire.signUp(ctx, email, pass) else Fire.signIn(ctx, email, pass)
+            afterLogin(r, b.optString("name").trim().take(40))
+        }
+        "reset" -> {
+            val email = b.optString("email").trim().lowercase()
+            if (!email.contains('@')) throw Fire.FireError("Tulis email akunmu dulu di kolom email.")
+            Fire.resetPassword(ctx, email)
+            JSONObject().put("sent", true)
+        }
+        "me" -> {
+            val uid = needLogin()
+            Fire.checkOwner(ctx)
+            JSONObject().put("profile", pub(Fire.get(ctx, "users/$uid") ?: JSONObject()))
+        }
+        "save_profile" -> {
+            val uid = needLogin()
+            val d = JSONObject()
+            if (b.has("name")) d.put("name", b.optString("name").trim().take(40))
+            if (b.has("username")) {
+                val un = b.optString("username").trim().lowercase().removePrefix("@")
+                if (un.isNotEmpty() && !Regex("^[a-z0-9._]{3,20}$").matches(un))
+                    throw Fire.FireError("Username 3–20 huruf kecil, angka, titik, atau garis bawah.")
+                d.put("username", un)
+            }
+            if (b.has("bio")) d.put("bio", b.optString("bio").take(200))
+            if (b.has("photo")) d.put("photo", b.optString("photo").take(200_000))
+            d.put("email", prefs.raw("fb_email"))
+            JSONObject().put("profile", pub(Fire.set(ctx, "users/$uid", d)))
+        }
+        "logout" -> { Fire.signOut(ctx); JSONObject().put("ok", true) }
+        "fb_send" -> {
+            val uid = needLogin()
+            val text = b.optString("text").trim().take(2000)
+            if (text.length < 3) throw Fire.FireError("Tulis saran atau masukan dulu.")
+            val me = try { Fire.get(ctx, "users/$uid") } catch (_: Exception) { null } ?: JSONObject()
+            Fire.add(ctx, "feedback", JSONObject().put("uid", uid).put("name", me.optString("name"))
+                .put("email", prefs.raw("fb_email")).put("text", text).put("ts", System.currentTimeMillis())
+                .put("replies", JSONArray()))
+            JSONObject().put("ok", true)
+        }
+        "fb_mine" -> JSONObject().put("items", sortTs(Fire.where(ctx, "feedback", "uid", needLogin())))
+        "fb_all" -> {
+            needLogin()
+            if (!prefs.bool("fb_owner")) throw Fire.FireError("Khusus pembuat aplikasi", 403)
+            JSONObject().put("items", sortTs(Fire.list(ctx, "feedback")))
+        }
+        "fb_reply" -> {
+            needLogin()
+            val fid = b.optString("id")
+            val doc = Fire.get(ctx, "feedback/$fid") ?: throw Fire.FireError("Saran tidak ditemukan")
+            val reps = doc.optJSONArray("replies") ?: JSONArray()
+            reps.put(JSONObject().put("text", b.optString("text").take(2000)).put("ts", System.currentTimeMillis()))
+            Fire.set(ctx, "feedback/$fid", JSONObject().put("replies", reps))
+            JSONObject().put("ok", true)
+        }
+        "sounds" -> { needLogin(); JSONObject().put("cats", Fire.sounds(ctx, b.optBoolean("force"))) }
+        "sound_search" -> JSONObject().put("items", MyInstants.search(b.optString("q")))
+        else -> throw Fire.FireError("Aksi tidak dikenal: $action")
+    }
+
+    private fun sortTs(a: JSONArray): JSONArray =
+        JSONArray((0 until a.length()).map { a.getJSONObject(it) }.sortedByDescending { it.optLong("ts") })
 
     // ------------------------------------------------------------------ asisten
     @JavascriptInterface fun toggleLive() = act.runOnUiThread {
@@ -242,113 +374,25 @@ class NexaBridge(private val act: MainActivity) {
     @JavascriptInterface fun premiumAllowed(): Boolean = com.natan.nexa.Premium.allowed(prefs)
     @JavascriptInterface fun isOwner(): Boolean = com.natan.nexa.Premium.isOwner(prefs)
 
-    @JavascriptInterface fun tiktokConnect(username: String) { if (!locked()) TikTokLiveManager.connect(act, username) }
+    @JavascriptInterface fun tiktokConnect(username: String): String =
+        if (locked()) "GAGAL: terkunci" else TikTokLiveManager.connect(act, username)
     @JavascriptInterface fun tiktokDisconnect() = TikTokLiveManager.disconnect(act)
     @JavascriptInterface fun tiktokTest(type: String) = act.runOnUiThread { TikTokLiveManager.test(act, type) }
     @JavascriptInterface fun tiktokPause(paused: Boolean) { TikTokLiveManager.paused = paused }
     @JavascriptInterface fun tiktokStats(): String = TikTokLiveManager.stats()
 
-    // ------------------------------------------------------------------ studio (semua berjalan di HP)
-    private fun media() = MediaClient(ctx, prefs.geminiApiKey, prefs.agentModel, prefs.imageModel,
-        prefs.backendUrl, prefs.backendToken)
-
-    @JavascriptInterface fun generateImage(prompt: String, enhance: Boolean) {
-        if (locked()) return
+    // ------------------------------------------------------------------ sound effect TikTok
+    /** Dengarkan contoh sound effect (url MP3 myinstants). */
+    @JavascriptInterface fun sfxPreview(url: String) {
         scope.launch {
-            emit("busy", JSONObject().put("text", "Membuat gambar…"))
-            val r = try { media().generateImage(prompt, enhance) } catch (e: Exception) { "GAGAL: ${e.message}" }
-            emit("image_done", JSONObject().put("result", r))
+            try { Sfx.play(ctx, url, prefs.int("tt_sfx_vol"), prefs.int("tt_sfx_max_sec")) }
+            catch (e: Exception) { emit("toast", JSONObject().put("text", "Sound gagal diputar: ${e.message?.take(80)}")) }
         }
     }
+    @JavascriptInterface fun sfxStop() = act.runOnUiThread { Sfx.stop() }
 
-    /** Pilih file audio dari HP (sampel suara, suara asli, musik latar) → event "uploaded" {purpose, path}. */
-    @JavascriptInterface fun pickAudio(purpose: String) = act.runOnUiThread { act.pickAudio(purpose) }
-    @JavascriptInterface fun pickVideoAudio(purpose: String) = act.runOnUiThread { act.pickVideoAudio(purpose) }
-
-    @JavascriptInterface fun makeVideo(json: String): String = if (!com.natan.nexa.Premium.allowed(prefs)) "ERR:" + com.natan.nexa.Premium.LOCKED else try {
-        "OK:" + VideoJobs.start(act, JSONObject(json))
-    } catch (e: Exception) { "GAGAL: ${e.message}" }
-
-    @JavascriptInterface fun jobs(): String = VideoJobs.list(ctx).toString()
-    @JavascriptInterface fun cancelJob(id: String) = VideoJobs.cancel(id)
-
-    /** Hasil (video & gambar) di penyimpanan aplikasi; ditampilkan lewat https://appassets…/media/<nama>. */
-    @JavascriptInterface fun gallery(): String {
-        val files = VideoJobs.outputDir(ctx).listFiles()?.filter { it.isFile }?.sortedByDescending { it.lastModified() }
-            ?: emptyList()
-        return JSONArray(files.take(100).map {
-            JSONObject().put("file", it.name).put("size", it.length()).put("time", it.lastModified())
-                .put("type", if (it.extension == "mp4") "video" else "image")
-        }).toString()
-    }
-
-    @JavascriptInterface fun deleteMedia(name: String) {
-        File(VideoJobs.outputDir(ctx), File(name).name).delete()
-    }
-
-    // ---- suara & kloning ----
-    private val geminiVoices = listOf("Kore", "Puck", "Aoede", "Charon", "Fenrir", "Leda", "Orus", "Zephyr", "Callirrhoe", "Autonoe",
-        "Enceladus", "Iapetus", "Umbriel", "Algieba", "Despina", "Erinome", "Algenib", "Rasalgethi", "Laomedeia", "Achernar",
-        "Alnilam", "Schedar", "Gacrux", "Pulcherrima", "Achird", "Zubenelgenubi", "Vindemiatrix", "Sadachbia", "Sadaltager", "Sulafat")
-
-    @JavascriptInterface fun voices(): String {
-        val out = JSONArray()
-        val saved = try { JSONArray(prefs.str("voices")) } catch (e: Exception) { JSONArray() }
-        for (i in 0 until saved.length()) out.put(saved.getJSONObject(i))
-        geminiVoices.forEach { out.put(JSONObject().put("id", "gemini:$it").put("name", "Gemini $it").put("cloned", false)) }
-        return out.toString()
-    }
-
-    @JavascriptInterface fun deleteVoice(id: String) {
-        val saved = try { JSONArray(prefs.str("voices")) } catch (e: Exception) { JSONArray() }
-        val keep = JSONArray()
-        for (i in 0 until saved.length()) if (saved.getJSONObject(i).optString("id") != id) keep.put(saved.getJSONObject(i))
-        prefs.put("voices", keep.toString())
-    }
-
-    /** json: {name, engine: fish|gemini, sample: path, consent: path, agree: true} → event "cloned". */
-    @JavascriptInterface fun cloneVoice(json: String) {
-        if (locked()) return
-        scope.launch {
-            try {
-                val o = JSONObject(json)
-                require(o.optBoolean("agree")) { "Wajib menyatakan suara ini milik Anda / ada izin pemiliknya" }
-                val sample = File(o.getString("sample"))
-                require(sample.exists()) { "Sampel suara tidak ditemukan" }
-                val name = o.optString("name").ifBlank { "Suara Saya" }
-                val spec = withContext(Dispatchers.IO) {
-                    when (o.optString("engine", "fish")) {
-                        "gemini" -> "gemini:" + cloneGemini(sample, File(o.optString("consent")), name)
-                        else -> "fish:" + StudioApi(prefs).cloneFish(sample, name)
-                    }
-                }
-                val saved = try { JSONArray(prefs.str("voices")) } catch (e: Exception) { JSONArray() }
-                val list = JSONArray().put(JSONObject().put("id", spec).put("name", name).put("cloned", true)
-                    .put("created", System.currentTimeMillis()))
-                for (i in 0 until saved.length()) list.put(saved.get(i))
-                prefs.put("voices", list.toString())
-                emit("cloned", JSONObject().put("id", spec).put("name", name))
-            } catch (e: Exception) {
-                emit("cloned", JSONObject().put("error", e.message ?: e.toString()))
-            }
-        }
-    }
-
-    /** Gemini voice replication lewat REST (eksperimental; butuh rekaman persetujuan). */
-    private fun cloneGemini(sample: File, consent: File, name: String): String {
-        require(consent.exists()) { "Gemini butuh rekaman persetujuan dari orang yang sama" }
-        fun audio(f: File) = JSONObject().put("mime_type", if (f.extension == "wav") "audio/wav" else "audio/aac")
-            .put("data", android.util.Base64.encodeToString(f.readBytes(), android.util.Base64.NO_WRAP))
-        val body = JSONObject().put("store", true).put("voice", JSONObject()
-            .put("model", prefs.geminiTtsModel).put("type", "replicated").put("display_name", name)
-            .put("replicated", JSONObject().put("source_audio", audio(sample)).put("consent_audio", audio(consent))))
-        val res = JSONObject(String(Http.post("https://generativelanguage.googleapis.com/v1beta/voices", body,
-            mapOf("x-goog-api-key" to prefs.geminiApiKey), 300_000)))
-        return res.optString("id").ifBlank { res.optString("name").substringAfterLast('/') }
-            .ifBlank { throw RuntimeException("Gemini tidak mengembalikan ID suara") }
-    }
-
-    /** Putar contoh suara dari spesifikasi mis. fish:<id>, gemini:Kore. */
+    // ------------------------------------------------------------------ suara
+    /** Putar contoh suara Gemini (gemini:Kore). */
     @JavascriptInterface fun previewVoice(spec: String, text: String) {
         if (locked()) return
         scope.launch {
@@ -357,70 +401,37 @@ class NexaBridge(private val act: MainActivity) {
         }
     }
 
-    /** Cek semua kunci API sekaligus; hasil dikirim sebagai event "keys". */
+    /** Cek kunci Gemini milik pengguna + koneksi Firebase & kunci TikTok; hasil → event "keys". */
     @JavascriptInterface fun checkKeys() {
         scope.launch {
-            if (com.natan.nexa.Route.active) {
-                // Mode server: server yang mengecek semua kunci.
-                val res = try {
-                    JSONObject(String(withContext(Dispatchers.IO) {
-                        Http.get("${com.natan.nexa.Route.server}/health?deep=1",
-                            mapOf("x-nexa-app" to com.natan.nexa.Route.token), 30_000)
-                    })).put("server", "ok")
-                } catch (e: Exception) {
-                    JSONObject().put("server", "gagal: ${e.message?.take(90)}")
-                }
-                emit("keys", res)
-                return@launch
-            }
             val out = JSONObject()
-            suspend fun test(name: String, key: String, block: () -> Unit) {
-                out.put(name, when {
-                    key.isBlank() -> "kosong"
-                    else -> try { withContext(Dispatchers.IO) { block() }; "ok" } catch (e: Exception) { "gagal: ${e.message?.take(90)}" }
-                })
-            }
-            test("gemini", prefs.geminiApiKey) {
-                Http.get("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1",
-                    mapOf("x-goog-api-key" to prefs.geminiApiKey), 20_000)
-            }
-            test("fish", prefs.fishKey) {
-                Http.get("https://api.fish.audio/model?page_size=1", mapOf("Authorization" to "Bearer ${prefs.fishKey}"), 20_000)
-            }
-            test("tiktok", prefs.str("tt_api_key")) { }
+            val key = prefs.geminiApiKey
+            out.put("gemini", when {
+                key.isBlank() -> "kosong"
+                else -> try {
+                    withContext(Dispatchers.IO) {
+                        Http.get("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1",
+                            mapOf("x-goog-api-key" to key), 20_000)
+                    }; "ok"
+                } catch (e: Exception) {
+                    val m = e.message.orEmpty()
+                    when {
+                        "API_KEY_INVALID" in m || "API key not valid" in m -> "gagal: kunci salah — salin ulang dari aistudio.google.com/apikey"
+                        "429" in m || "quota" in m.lowercase() -> "gagal: kuota habis — tunggu reset harian atau aktifkan billing"
+                        else -> "gagal: ${m.take(90)}"
+                    }
+                }
+            })
+            out.put("firebase", when {
+                !Fire.configured -> "kosong"
+                !Fire.signedIn(ctx) -> "gagal: belum login"
+                else -> try { withContext(Dispatchers.IO) { Fire.token(ctx) }; "ok" } catch (e: Exception) { "gagal: ${e.message?.take(90)}" }
+            })
+            out.put("tiktok", if (!Fire.signedIn(ctx)) "kosong" else try {
+                withContext(Dispatchers.IO) { Fire.tiktokKey = null; Fire.tiktokKey(ctx) }; "ok"
+            } catch (e: Exception) { "gagal: ${e.message?.take(90)}" })
             emit("keys", out)
         }
-    }
-
-    /** Rekam suara (sampel kloning, persetujuan, atau narasi suara asli). */
-    @JavascriptInterface fun recordStart(): String {
-        if (!has(Manifest.permission.RECORD_AUDIO)) { requestPermissions(); return "GAGAL: izin mikrofon" }
-        if (LiveVoiceService.isActive) LiveVoiceService.stop(act)
-        if (WakeWordService.isRunning) WakeWordService.pause(act)
-        recordStop("")
-        val dir = File(ctx.filesDir, "rekaman").apply { mkdirs() }
-        val f = File(dir, "rekaman_${System.currentTimeMillis()}.m4a")
-        val r = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(ctx) else @Suppress("DEPRECATION") MediaRecorder()
-        r.setAudioSource(MediaRecorder.AudioSource.MIC)
-        r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-        r.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-        r.setAudioSamplingRate(44_100)
-        r.setAudioEncodingBitRate(128_000)
-        r.setOutputFile(f.absolutePath)
-        r.prepare(); r.start()
-        recorder = r; recordFile = f
-        return "OK"
-    }
-
-    /** Hentikan rekaman → event "uploaded" {purpose, path}. */
-    @JavascriptInterface fun recordStop(purpose: String): String {
-        val r = recorder ?: return "GAGAL: tidak sedang merekam"
-        try { r.stop() } catch (_: Exception) {}
-        r.release(); recorder = null
-        val f = recordFile ?: return "GAGAL"
-        if (purpose.isNotBlank()) emit("uploaded", JSONObject().put("purpose", purpose)
-            .put("path", f.absolutePath).put("name", f.name))
-        return "OK"
     }
 
     @JavascriptInterface fun openUrl(url: String) = act.runOnUiThread {

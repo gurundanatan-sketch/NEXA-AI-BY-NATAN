@@ -11,6 +11,12 @@ import javax.crypto.spec.SecretKeySpec
  * Premium mengunci fitur ASISTEN AI saja. Menu lain tetap gratis.
  */
 object Premium {
+    /**
+     * Langganan Premium SEMENTARA DINONAKTIFKAN (semua fitur gratis) sampai aplikasi dirilis.
+     * Untuk mengaktifkan lagi dengan setelan yang sama: ubah jadi true, lalu build ulang.
+     */
+    const val ENABLED = false
+
     private val RE = Regex("^NX-([OPG])(\\d+)-([0-9A-F]{16})$")
     private fun today() = System.currentTimeMillis() / 86_400_000L
 
@@ -32,6 +38,7 @@ object Premium {
 
     /** Boleh memakai fitur asisten AI? (server aktif → server yang memeriksa) */
     fun allowed(p: Prefs): Boolean {
+        if (!ENABLED) return true
         if (Route.active) return true
         if (BuildConfig.PREMIUM_SECRET.isEmpty()) return true   // Premium belum diatur pembuat → bebas
         if (p.raw("session").isEmpty()) return false              // wajib login
@@ -39,8 +46,9 @@ object Premium {
         return !i.optBoolean("expired")
     }
 
-    /** Khusus pembuat aplikasi (kode O). */
+    /** Khusus pembuat aplikasi: akun Firebase pemilik (config/app.owner_uid) atau kode O. */
     fun isOwner(p: Prefs): Boolean {
+        if (p.bool("fb_owner") && p.raw("fb_uid").isNotEmpty()) return true
         if (BuildConfig.PREMIUM_SECRET.isEmpty()) return false
         val i = current(p) ?: return false
         return i.optString("tier") == "O" && !i.optBoolean("expired") && p.raw("session").isNotEmpty()

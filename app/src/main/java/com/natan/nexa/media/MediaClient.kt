@@ -17,7 +17,6 @@ import java.net.URL
 
 /**
  * - generateImage(): langsung dari HP ke Gemini (Nano Banana 2, gemini-3.1-flash-image)
- * - Video dibuat di dalam aplikasi (studio/VideoJobs.kt)
  * - webSearch(): Google Search grounding untuk info terkini
  * Hasil gambar/video disimpan ke Galeri (Pictures/Nexa, Movies/Nexa).
  */
@@ -86,8 +85,6 @@ class MediaClient(
         val name = "nexa_${System.currentTimeMillis()}.$ext"
         val bytes = Base64.decode(b64, Base64.DEFAULT)
         saveToGallery(bytes, name, mime, isVideo = false)
-        // salinan untuk Galeri di dalam aplikasi (Studio → Galeri)
-        File(File(context.filesDir, "nexa_media").apply { mkdirs() }, name).writeBytes(bytes)
         "OK: gambar disimpan di Galeri (Pictures/NEXA/$name)"
     }
 

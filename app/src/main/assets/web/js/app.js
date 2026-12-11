@@ -14,8 +14,6 @@
   let S = {};        // pengaturan
   let status = {};   // status sistem
   let ttPaused = false;
-  let recording = null;   // tujuan rekaman: own | sample | consent
-  const upl = { own: null, sample: null, consent: null, bgm: null };
 
   function toast(t, ms = 2600) {
     const el = $('#toast');
@@ -27,13 +25,14 @@
   let page = 'home';
   function go(p) {
     if (p === 'live') { A.toggleLive(); return; }
+    if (window.NEXA_GATE && window.NEXA_GATE(p)) return;   // izin awal / wajib login
     page = p;
     $$('.page').forEach((el) => el.classList.toggle('active', el.id === 'page-' + p));
     $$('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.go === p));
     $('#main').scrollTop = 0;
-    if (p === 'studio') { loadVoices(); loadJobs(); }
     if (p === 'control') { renderApps(); renderNotes(); }
     if (p === 'settings') loadSettings();
+    if (p === 'tiktok') renderSfxSlots();
     if (window.NEXA_ONGO) window.NEXA_ONGO(p);
   }
   $$('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
@@ -52,72 +51,60 @@
     $('#ttUser').value = S.tt_username || '';
     renderTemplates();
     syncGeminiAuto();
-    // Kunci tertanam otomatis → tampilkan status, kolom boleh kosong
-    // Server NEXA aktif → kolom kunci disembunyikan (semua kunci diatur dari Termux)
-    [['gemini_key', 'AIza…'], ['fish_key', '…'], ['tt_api_key', 'dari eulerstream.com atau tik.tools']].forEach(([k, ph]) => {
-      const el = $(`[data-pref="${k}"]`);
-      if (!el) return;
-      el.placeholder = S['builtin_' + k] ? '✓ Terpasang otomatis' : ph;
-      const hide = !!S.server_active;
-      el.style.display = hide ? 'none' : '';
-      const lab = el.previousElementSibling;
-      if (lab && lab.tagName === 'LABEL') lab.style.display = hide ? 'none' : '';
-      const hint = el.nextElementSibling;
-      if (hint && hint.classList.contains('hint') && k !== 'gemini_key') hint.style.display = hide ? 'none' : '';
-    });
-    const sh = $('#serverHint');
-    if (sh) sh.innerHTML = S.server_active
-      ? '🌐 <b>Server NEXA aktif</b> — semua kunci API (Gemini, Fish Audio, TikTok) diatur dari Termux. Tidak perlu isi apa pun di sini.'
-      : '🔐 Mode mandiri — kunci API tertanam di aplikasi (diatur pembuat lewat Termux: <b>bash tools/setup_keys.sh</b>). Isi kolom di bawah hanya untuk mengganti kunci di HP ini.';
+    $('#keyWarn').style.display = S.gemini_key ? 'none' : '';
+    renderSfxSlots();
   }
 
-  // ---------------------------------------------------------------- suara Gemini otomatis (satu saklar)
+  // ---------------------------------------------------------------- suara Google Gemini
   function syncGeminiAuto() {
-    const on = S.gemini_voice_auto !== false;
-    $$('.gauto').forEach((c) => (c.checked = on));
-    $$('.manual-voice').forEach((el) => (el.style.display = on ? 'none' : ''));
-    const hint = $('#gAutoHint');
-    const hasGemini = S.gemini_key || S.builtin_gemini_key || S.server_active;
-    const curSpec = S.voice_spec || ('gemini:' + (S.gemini_voice || 'Kore'));
-    if ($('#gVoice') && !S.voice_spec) $('#gVoice').value = curSpec;
-    if ($('#gLiveVoice')) $('#gLiveVoice').value = S.live_voice_spec || ('gemini:' + (S.gemini_voice || 'Kore'));
-    if (hint) hint.innerHTML = !hasGemini ? '⚠️ Isi <b>Gemini API key</b> dulu di atas agar suara Gemini bisa dipakai.'
-      : on ? `Aktif ✓ — suara asisten <b>${esc(curSpec.split(':')[1] || curSpec)}</b>, suara Live <b>${esc((S.live_voice_spec || 'gemini:' + (S.gemini_voice || 'Kore')).split(':')[1])}</b>.` : 'Nonaktif — suara diatur manual di bawah.';
+    if (S.gemini_voice_auto === false) save({ gemini_voice_auto: true });
+    if ($('#gVoice')) $('#gVoice').value = S.voice_spec && S.voice_spec.startsWith('gemini:') ? S.voice_spec : 'gemini:' + (S.gemini_voice || 'Kore');
+    if ($('#gLiveVoice')) $('#gLiveVoice').value = S.live_voice_spec && S.live_voice_spec.startsWith('gemini:') ? S.live_voice_spec : 'gemini:' + (S.gemini_voice || 'Kore');
   }
-  $$('.gauto').forEach((c) => c.addEventListener('change', (e) => {
-    save({ gemini_voice_auto: e.target.checked });
-    syncGeminiAuto();
-    toast(e.target.checked ? 'Suara Gemini otomatis aktif ✓' : 'Suara Gemini otomatis dimatikan');
-  }));
   $('#gVoice').addEventListener('change', (e) => {
-    const v = e.target.value, part = { voice_spec: v };
-    if (v.startsWith('gemini:')) part.tts_voice = v.slice(7);
-    save(part); syncGeminiAuto(); toast(`Suara: ${v.split(':')[1] || v} ✓`);
+    const v = e.target.value;
+    save({ voice_spec: v, tts_voice: v.slice(7) }); toast(`Suara asisten: ${v.slice(7)} ✓`);
   });
   $('#gLiveVoice').addEventListener('change', (e) => {
-    const v = e.target.value, part = { live_voice_spec: v };
-    if (v.startsWith('gemini:')) part.gemini_voice = v.slice(7);
-    save(part);
-    toast(`Suara Live: ${v.split(':')[1]} ✓` + (v.startsWith('gemini:') ? '' : ' (otak Gemini + suara pilihanmu)') + (status.live ? ' — matikan & nyalakan Live lagi' : ''));
+    const v = e.target.value;
+    save({ live_voice_spec: v, gemini_voice: v.slice(7) });
+    toast(`Suara Live: ${v.slice(7)} ✓` + (status.live ? ' — matikan & nyalakan Live lagi' : ''));
   });
-  $('#gVoiceNew').addEventListener('click', () => {
-    go('studio');
-    const b = $('[data-sub="voice"]'); if (b) b.click();
-    toast('Rekam/unggah sampel suara lalu tekan Kloning 🧬', 4000);
+  // ---------------------------------------------------------------- kunci Gemini milik pengguna
+  $('#keyPaste').addEventListener('click', () => {
+    let t = ''; try { t = A.pasteText ? A.pasteText() : ''; } catch (e) { t = ''; }
+    t = String(t || '').trim().replace(/\s+/g, '');
+    if (!t) return toast('Salinan kosong — salin kunci dari AI Studio dulu');
+    $('#gemKey').value = t; toast('Kunci ditempel ✓ — tekan Simpan & cek');
   });
-  $('#checkKeys').addEventListener('click', () => { $('#keysResult').innerHTML = '<div class="hint">Mengecek…</div>'; A.checkKeys(); });
+  $('#keyShow').addEventListener('click', (e) => {
+    const el = $('#gemKey'); el.type = el.type === 'password' ? 'text' : 'password';
+    e.target.textContent = el.type === 'password' ? '👁 Lihat kunci' : '🙈 Sembunyikan';
+  });
+  const openKeyGuide = () => {
+    go('settings');
+    setTimeout(() => {
+      const b = $('#setMenu [data-cat="tentang"]'); if (b) b.click();
+      const d = $('#guideKey'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth' }); }
+    }, 60);
+  };
+  $('#keyGuide').addEventListener('click', openKeyGuide);
+  $('#homeGuide').addEventListener('click', openKeyGuide);
+  $('#checkKeys').addEventListener('click', () => {
+    const k = $('#gemKey').value.trim().replace(/\s+/g, '');
+    save({ gemini_key: k }); $('#keyWarn').style.display = k ? 'none' : '';
+    $('#keysResult').innerHTML = '<div class="hint">Menyimpan & mengecek…</div>'; A.checkKeys();
+  });
   function renderKeys(d) {
-    const names = d.server ? { server: 'Server NEXA', gemini: 'Gemini (AI Studio)', fish: 'Fish Audio', tiktok: 'TikTok LIVE' }
-      : { gemini: 'Gemini (AI Studio)', fish: 'Fish Audio', tiktok: 'TikTok LIVE' };
+    const names = { gemini: 'Gemini API key kamu', firebase: 'Akun & server NEXA (Firebase)', tiktok: 'Kunci TikTok LIVE (dari pembuat)' };
     $('#keysResult').innerHTML = Object.keys(names).map((k) => {
       const v = d[k] || 'kosong';
       const ic = v === 'ok' ? '✅' : v === 'kosong' ? '⚪' : '❌';
-      const txt = v === 'ok' ? 'tersambung' : v === 'kosong' ? 'belum ada kunci' : esc(v);
+      const txt = v === 'ok' ? 'tersambung' : v === 'kosong' ? (k === 'gemini' ? 'belum diisi' : 'belum login / belum diatur') : esc(v);
       return `<div class="hint" style="margin:4px 0">${ic} <b>${names[k]}</b> — ${txt}</div>`;
     }).join('');
   }
   $('#gVoiceTest').addEventListener('click', () => {
-    save(collect($('#page-settings')));
     toast('Membuat contoh suara…');
     A.previewVoice($('#gVoice').value || 'gemini:Kore', `Halo, aku ${S.assistant_name || 'Nexa'}! Gimana kabarnya hari ini? Aku siap bantu kamu kapan aja.`);
   });
@@ -141,12 +128,13 @@
   $('#page-tiktok').addEventListener('change', (e) => {
     if (e.target.dataset.pref) save({ [e.target.dataset.pref]: e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' || e.target.type === 'range' ? Number(e.target.value) : e.target.value });
   });
+  $('#page-tiktok').addEventListener('change', (e) => { if (e.target.dataset.pref && e.target.dataset.pref.startsWith('tt_sfx')) renderSfxSlots(); });
   $('[data-pref="tt_rate"]').addEventListener('input', (e) => ($('#rateVal').textContent = Number(e.target.value).toFixed(2)));
 
   // ---------------------------------------------------------------- status
   function renderStatus() {
     const items = [
-      ['apiKey', 'Gemini API key', () => go('settings')],
+      ['apiKey', 'Gemini API key (milikmu)', () => { go('settings'); setTimeout(() => { const b = $('#setMenu [data-cat="kunci"]'); if (b) b.click(); }, 50); }],
       ['mic', 'Izin mikrofon', () => A.requestPermissions()],
       ['accessibility', 'Kontrol layar (Aksesibilitas)', () => A.openSetting('accessibility')],
       ['notifications', 'Baca & balas chat (Akses notifikasi)', () => A.openSetting('notifications')],
@@ -188,6 +176,7 @@
   $('#permBtn').addEventListener('click', () => A.requestPermissions());
   $$('[data-open]').forEach((b) => b.addEventListener('click', () => A.openSetting(b.dataset.open)));
   $$('[data-url]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); A.openUrl(a.dataset.url); }));
+
 
   // ---------------------------------------------------------------- aksi cepat
   $$('[data-quick]').forEach((b) => b.addEventListener('click', () => {
@@ -279,7 +268,7 @@
   $('#ttConnect').addEventListener('click', () => {
     const u = $('#ttUser').value.trim().replace(/^@/, '');
     if (!u) return toast('Isi username TikTok dulu');
-    toast(A.tiktokConnect(u).replace(/^OK: /, ''));
+    toast(String(A.tiktokConnect(u) || '').replace(/^OK: /, ''));
   });
   $('#ttDisconnect').addEventListener('click', () => { A.tiktokDisconnect(); setTikTok(false); });
   $('#ttPause').addEventListener('click', (e) => {
@@ -311,7 +300,7 @@
     }
     const el = document.createElement('div');
     el.className = 'ev ' + ev.type;
-    el.innerHTML = `<span class="ic">${TT_ICON[ev.type] || '•'}</span><div class="b">${line}${ev.speech ? `<small>🔊 ${esc(ev.speech)}</small>` : ''}</div>`;
+    el.innerHTML = `<span class="ic">${TT_ICON[ev.type] || '•'}</span><div class="b">${line}${ev.sfx ? ' 🎵' : ''}${ev.speech ? `<small>🗣️ ${esc(ev.speech)}</small>` : ''}</div>`;
     feed.prepend(el);
     while (feed.children.length > 80) feed.lastChild.remove();
     if (ev.type === 'info' || ev.type === 'error') toast(ev.message || '');
@@ -327,179 +316,92 @@
       : '<div class="empty">Belum ada hadiah</div>';
   }
 
-  // ---------------------------------------------------------------- Studio: tab (semua diproses di HP)
-  $$('#studioSeg button').forEach((b) => b.addEventListener('click', () => {
-    $$('#studioSeg button').forEach((x) => x.classList.toggle('on', x === b));
-    $$('#page-studio .subpage').forEach((s) => s.classList.toggle('on', s.id === 'sub-' + b.dataset.sub));
-    if (b.dataset.sub === 'gallery') loadGallery();
-    if (b.dataset.sub === 'voice') loadVoices();
-  }));
+  // ---------------------------------------------------------------- TikTok: sound effect (katalog myinstants dari Firebase)
+  const SFX_SLOTS = [
+    ['follow', '💜', 'Follow'], ['like', '❤️', 'Tap-tap layar'], ['gift', '🎁', 'Hadiah'],
+    ['gift_big', '💎', 'Hadiah besar'], ['share', '🔁', 'Share'], ['guest', '🙋', 'Minta naik live'],
+    ['join', '👋', 'Masuk live'], ['chat', '💭', 'Komentar'],
+  ];
+  const sfxVal = (k) => { try { return JSON.parse(S['tt_sfx_' + k] || 'null'); } catch (e) { return null; } };
+  function renderSfxSlots() {
+    const box = $('#sfxSlots'); if (!box) return;
+    box.innerHTML = SFX_SLOTS.map(([k, ic, t]) => {
+      const v = sfxVal(k);
+      return `<div class="voice-item sfx-slot"><span>${ic} <b>${t}</b><br><small class="hint" style="margin:0">${v ? '🔊 ' + esc(v.n) : 'Tanpa sound'}</small></span>
+        ${v ? `<button class="btn ghost sm auto" data-sfxplay="${esc(v.u)}" aria-label="Dengar sound ${t}">▶</button>
+        <button class="btn ghost sm auto" data-sfxclear="${k}" aria-label="Hapus sound ${t}">✕</button>` : ''}
+        <button class="btn sm auto" data-sfxpick="${k}" aria-label="Pilih sound untuk ${t}">Pilih</button></div>`;
+    }).join('');
+    $$('[data-sfxplay]', box).forEach((b) => b.addEventListener('click', () => A.sfxPreview(b.dataset.sfxplay)));
+    $$('[data-sfxclear]', box).forEach((b) => b.addEventListener('click', () => { save({ ['tt_sfx_' + b.dataset.sfxclear]: '' }); renderSfxSlots(); }));
+    $$('[data-sfxpick]', box).forEach((b) => b.addEventListener('click', () => openSfxPicker(b.dataset.sfxpick)));
+    $('#sfxVolVal').textContent = S.tt_sfx_vol ?? 80;
+  }
+  $('[data-pref="tt_sfx_vol"]').addEventListener('input', (e) => ($('#sfxVolVal').textContent = e.target.value));
 
-  let vSrc = 'script';
-  $$('#vSrcSeg button').forEach((b) => b.addEventListener('click', () => {
-    vSrc = b.dataset.src;
-    $$('#vSrcSeg button').forEach((x) => x.classList.toggle('on', x === b));
-    $('#vScriptBox').style.display = vSrc === 'script' ? '' : 'none';
-    $('#vTopicBox').style.display = vSrc === 'topic' ? '' : 'none';
-    $('#vOwnBox').style.display = vSrc === 'own' ? '' : 'none';
-    $('#vVoiceBox').style.display = vSrc === 'own' ? 'none' : '';
-  }));
-
-  // rekaman (Kotlin MediaRecorder) & pilih file → event "uploaded" {purpose, path}
-  const STATUS_EL = { own: '#vOwnStatus', sample: '#cSampleStatus', consent: '#cConsentStatus', bgm: '#vBgmName' };
-  function recToggle(btn, purpose) {
-    if (recording === purpose) {
-      A.recordStop(purpose); recording = null;
-      btn.innerHTML = '⏺ Rekam';
-    } else {
-      if (recording) return toast('Sedang merekam yang lain');
-      const r = A.recordStart();
-      if (!r.startsWith('OK')) return toast(r);
-      recording = purpose;
-      btn.innerHTML = '<span class="rec"></span>Stop'; $(STATUS_EL[purpose]).textContent = 'Merekam… bicara dengan jelas';
+  let sfxSlot = 'follow', SFX_CATS = [], sfxShown = 60, sfxWeb = null;
+  function openSfxPicker(slot) {
+    sfxSlot = slot;
+    const t = (SFX_SLOTS.find((x) => x[0] === slot) || [])[2] || slot;
+    $('#sfxFor').textContent = t;
+    sfxWeb = null; sfxShown = 60;
+    go('sfx');
+    if (SFX_CATS.length) renderSfxList(); else loadSfxCatalog(false);
+  }
+  async function loadSfxCatalog(force) {
+    $('#sfxInfo').textContent = 'Memuat katalog sound dari server…';
+    const r = await (window.NEXA_FB ? window.NEXA_FB('sounds', { force: !!force }) : Promise.resolve({ ok: false, data: { error: 'Belum siap' } }));
+    if (!r.ok) {
+      SFX_CATS = [];
+      $('#sfxInfo').innerHTML = `⚠️ ${esc((r.data && r.data.error) || 'Gagal memuat')} — gunakan <b>🌐 Cari di myinstants</b>.`;
+      $('#sfxList').innerHTML = ''; return;
     }
+    SFX_CATS = r.data.cats || [];
+    $('#sfxCat').innerHTML = '<option value="">Semua kategori</option>' +
+      SFX_CATS.map((c) => `<option value="${esc(c.id)}">${esc(c.name)} (${(c.items || []).length})</option>`).join('');
+    renderSfxList();
   }
-  $('#vOwnRec').addEventListener('click', (e) => recToggle(e.currentTarget, 'own'));
-  $('#cRec').addEventListener('click', (e) => recToggle(e.currentTarget, 'sample'));
-  $('#cConsentRec').addEventListener('click', (e) => recToggle(e.currentTarget, 'consent'));
-  $('#vOwnFile').addEventListener('click', () => A.pickAudio('own'));
-  $('#vOwnVideo').addEventListener('click', () => (A.pickVideoAudio ? A.pickVideoAudio('own') : A.pickAudio('own')));
-  $('#cFile').addEventListener('click', () => A.pickAudio('sample'));
-  $('#cVideo').addEventListener('click', () => (A.pickVideoAudio ? A.pickVideoAudio('sample') : A.pickAudio('sample')));
-  $('#cConsentFile').addEventListener('click', () => A.pickAudio('consent'));
-  $('#vBgm').addEventListener('click', () => A.pickAudio('bgm'));
-  $('#cEngine').addEventListener('change', (e) => ($('#cConsentBox').style.display = e.target.value === 'gemini' ? '' : 'none'));
-
-  // ---------------------------------------------------------------- Studio: banyak tokoh
-  let VOICES = [];
-  let CHARS = [{ name: 'Narator', voice: '', style: '' }, { name: '', voice: '', style: '' }];
-  const STYLES = [['', 'Gaya default'], ['ceria, bersemangat, energik', 'Ceria'], ['tenang, lembut, menenangkan', 'Lembut'],
-    ['marah, tegas, penuh tekanan', 'Marah/tegas'], ['sedih, pelan, bergetar', 'Sedih'], ['lucu, kocak, banyak tertawa', 'Kocak'],
-    ['berbisik, misterius', 'Misterius'], ['dramatis, penuh emosi, seperti narator film', 'Dramatis'], ['anak kecil yang polos dan ceria', 'Anak kecil'],
-    ['orang tua yang bijak dan pelan', 'Orang tua']];
-  function voiceOpts(sel) {
-    const list = VOICES.length ? VOICES : [{ id: 'gemini:Kore', name: 'Gemini Kore' }];
-    return list.map((v) => `<option value="${esc(v.id)}" ${v.id === sel ? 'selected' : ''}>${v.cloned ? '🧬 ' : ''}${esc(v.name)}</option>`).join('');
+  function sfxItems() {
+    if (sfxWeb) return sfxWeb;
+    const cat = $('#sfxCat').value, q = $('#sfxQ').value.trim().toLowerCase();
+    let all = [];
+    SFX_CATS.forEach((c) => { if (!cat || c.id === cat) all = all.concat(c.items || []); });
+    if (q) all = all.filter((x) => String(x.n).toLowerCase().includes(q));
+    const seen = new Set();
+    return all.filter((x) => (seen.has(x.u) ? false : seen.add(x.u)));
   }
-  function renderChars() {
-    const box = $('#vCharList'); if (!box) return;
-    box.innerHTML = CHARS.map((c, i) => `<div class="char-row" data-ci="${i}">
-      <input type="text" class="cn" value="${esc(c.name)}" placeholder="Nama tokoh">
-      <select class="cv">${voiceOpts(c.voice)}</select>
-      <select class="cs">${STYLES.map(([v, t]) => `<option value="${esc(v)}" ${v === c.style ? 'selected' : ''}>${t}</option>`).join('')}</select>
-      <button class="btn ghost sm" data-cdel="${i}" aria-label="Hapus tokoh">✕</button></div>`).join('');
-    $$('.char-row', box).forEach((row) => {
-      const i = Number(row.dataset.ci);
-      row.querySelector('.cn').addEventListener('input', (e) => (CHARS[i].name = e.target.value));
-      row.querySelector('.cv').addEventListener('change', (e) => (CHARS[i].voice = e.target.value));
-      row.querySelector('.cs').addEventListener('change', (e) => (CHARS[i].style = e.target.value));
-    });
-    $$('[data-cdel]', box).forEach((b) => b.addEventListener('click', () => { CHARS.splice(Number(b.dataset.cdel), 1); renderChars(); }));
-  }
-  $('#vMulti').addEventListener('change', (e) => { $('#vChars').style.display = e.target.checked ? '' : 'none'; renderChars(); });
-  $('#vCharAdd').addEventListener('click', () => { CHARS.push({ name: '', voice: '', style: '' }); renderChars(); });
-
-  // ---------------------------------------------------------------- Studio: video
-  $('#vMake').addEventListener('click', () => {
-    const req = { mode: $('#vMode').value, aspect: $('#vAspect').value, subtitles: $('#vSubs').checked };
-    if (vSrc === 'script') { req.script = $('#vScript').value.trim(); if (!req.script) return toast('Naskah masih kosong'); }
-    if (vSrc === 'topic') { req.topic = $('#vTopic').value.trim(); req.duration_min = Number($('#vDur').value || 1); if (!req.topic) return toast('Isi topik dulu'); }
-    if (vSrc === 'own') { if (!upl.own) return toast('Rekam/pilih audio suara asli dulu'); req.voice = 'own'; req.own_audio = upl.own; }
-    else req.voice = $('#vVoice').value;
-    if (upl.bgm) req.bgm = upl.bgm;
-    if ($('#vMulti').checked && vSrc !== 'own') {
-      req.characters = CHARS.filter((c) => c.name.trim()).map((c) => ({ name: c.name.trim(), voice: c.voice || $('#vVoice').value, style: c.style }));
-      if (!req.characters.length) return toast('Isi nama tokoh dulu');
-    }
-    const r = A.makeVideo(JSON.stringify(req));
-    if (r.startsWith('OK')) { toast('Video mulai dibuat 🎬 — boleh tinggalkan aplikasi'); loadJobs(); }
-    else toast(r, 4000);
-  });
-
-  function renderJob(j) {
-    const st = j.status === 'done' ? '<span class="tag ok">SELESAI</span>' : j.status === 'error' ? '<span class="tag warn">GAGAL</span>' : '<span class="spinner"></span>';
-    return `<div class="job" data-job="${esc(j.id)}"><div class="row"><b style="flex:1">${esc(j.title)}</b>${st}</div>
-      <div class="hint">${esc(j.message)}${j.duration ? ' · ' + j.duration + ' dtk' : ''}</div>
-      ${j.status === 'running' ? `<div class="progress"><i style="width:${j.progress || 0}%"></i></div><div class="row mt"><button class="btn ghost sm" data-cancel="${esc(j.id)}">✕ Batalkan</button></div>` : ''}
-      ${j.status === 'done' ? `<video src="${mediaUrl(j.file)}" controls playsinline preload="metadata" style="width:100%;border-radius:12px;margin-top:10px;max-height:420px;background:#000"></video>` : ''}</div>`;
-  }
-  function loadJobs() {
-    let jobs = [];
-    try { jobs = JSON.parse(A.jobs()); } catch (e) { jobs = []; }
-    const box = $('#jobs');
-    box.innerHTML = jobs.length ? jobs.map(renderJob).join('') : '<div class="empty">Belum ada pekerjaan</div>';
-    $$('[data-cancel]', box).forEach((b) => b.addEventListener('click', () => { A.cancelJob(b.dataset.cancel); toast('Dibatalkan'); }));
-  }
-  function onJob(j) {
-    const el = document.querySelector(`[data-job="${j.id}"]`);
-    if (!el) return loadJobs();
-    if (j.status !== 'running') return loadJobs();
-    const bar = el.querySelector('.progress i'); if (bar) bar.style.width = (j.progress || 0) + '%';
-    const h = el.querySelector('.hint'); if (h) h.textContent = j.message || '';
-  }
-  $('#jobsRefresh').addEventListener('click', loadJobs);
-  const mediaUrl = (name) => '/media/' + encodeURIComponent(name);
-
-  // ---------------------------------------------------------------- Studio: suara
-  function loadVoices() {
-    let voices = [];
-    try { voices = JSON.parse(A.voices()); } catch (e) { voices = []; }
-    const sel = $('#vVoice'); const cur = sel.value || (S.gemini_voice_auto !== false ? (S.voice_spec || 'gemini:' + (S.gemini_voice || 'Kore')) : S.video_voice);
-    VOICES = voices;
-    const cl = $('#gVoiceClones');
-    if (cl) {
-      cl.innerHTML = voices.filter((v) => v.cloned).map((v) => `<option value="${esc(v.id)}">🧬 ${esc(v.name)}</option>`).join('');
-      const lc = $('#gLiveClones');
-      if (lc) lc.innerHTML = voices.filter((v) => v.cloned && !v.id.startsWith('gemini:'))
-        .map((v) => `<option value="${esc(v.id)}">🧬 ${esc(v.name)}</option>`).join('');
-      if ($('#gLiveVoice')) $('#gLiveVoice').value = S.live_voice_spec || ('gemini:' + (S.gemini_voice || 'Kore'));
-      if (S.voice_spec) $('#gVoice').value = S.voice_spec;
-    }
-    renderChars();
-    sel.innerHTML = voices.map((v) => `<option value="${esc(v.id)}">${v.cloned ? '🧬 ' : ''}${esc(v.name)}</option>`).join('');
-    if (cur && voices.some((v) => v.id === cur)) sel.value = cur;
-    $('#voiceList').innerHTML = voices.map((v) => `<div class="voice-item"><span>${v.cloned ? '🧬' : '🔈'} ${esc(v.name)}<br><small class="hint" style="margin:0">${esc(v.id)}</small></span>
-      <button class="btn ghost sm auto" data-vtest="${esc(v.id)}">▶</button>
-      <button class="btn ghost sm auto" data-vdef="${esc(v.id)}">★</button>
-      ${v.cloned ? `<button class="btn ghost sm auto" data-vdel="${esc(v.id)}">🗑</button>` : ''}</div>`).join('') || '<div class="empty">Belum ada suara</div>';
-    $$('[data-vtest]').forEach((b) => b.addEventListener('click', () => { toast('Membuat contoh suara…'); A.previewVoice(b.dataset.vtest, `Halo, ini suara ${S.assistant_name || 'Nexa'}. Siap membantu kamu hari ini!`); }));
-    $$('[data-vdef]').forEach((b) => b.addEventListener('click', () => {
-      const id = b.dataset.vdef, part = { video_voice: id };
-      if (id.startsWith('fish:')) Object.assign(part, { fish_voice: id.slice(5), voice_engine: 'fish', gemini_voice_auto: false });
-      if (id.startsWith('gemini:')) Object.assign(part, { tts_voice: id.slice(7), voice_engine: 'gemini', gemini_voice: id.slice(7) });
-      if (S.gemini_voice_auto !== false) { part.voice_spec = id; delete part.gemini_voice_auto; delete part.voice_engine; }
-      save(part); syncGeminiAuto(); toast('Jadi suara default video & asisten ★');
+  function renderSfxList() {
+    const items = sfxItems();
+    const total = SFX_CATS.reduce((n, c) => n + (c.items || []).length, 0);
+    $('#sfxInfo').textContent = sfxWeb ? `${items.length} hasil dari myinstants` :
+      total ? `${items.length} sound ditemukan (katalog: ${total} sound)` : 'Katalog masih kosong — pembuat aplikasi perlu menjalankan isi_sound.sh. Pakai 🌐 Cari di myinstants.';
+    $('#sfxList').innerHTML = items.slice(0, sfxShown).map((x, i) => `<div class="voice-item">
+      <span>🔊 ${esc(x.n)}</span>
+      <button class="btn ghost sm auto" data-sp="${i}" aria-label="Dengar ${esc(x.n)}">▶</button>
+      <button class="btn sm auto" data-su="${i}" aria-label="Pakai ${esc(x.n)}">Pakai</button></div>`).join('') ||
+      '<div class="empty">Tidak ada sound yang cocok</div>';
+    $('#sfxMore').style.display = items.length > sfxShown ? '' : 'none';
+    $$('[data-sp]', $('#sfxList')).forEach((b) => b.addEventListener('click', () => A.sfxPreview(items[Number(b.dataset.sp)].u)));
+    $$('[data-su]', $('#sfxList')).forEach((b) => b.addEventListener('click', () => {
+      const x = items[Number(b.dataset.su)];
+      save({ ['tt_sfx_' + sfxSlot]: JSON.stringify({ n: x.n, u: x.u }) });
+      A.sfxStop(); toast(`Sound dipakai: ${x.n} ✓`);
+      go('tiktok'); renderSfxSlots();
     }));
-    $$('[data-vdel]').forEach((b) => b.addEventListener('click', () => { A.deleteVoice(b.dataset.vdel); loadVoices(); }));
   }
-  $('#voicesRefresh').addEventListener('click', loadVoices);
-
-  $('#cMake').addEventListener('click', () => {
-    if (!$('#cAgree').checked) return toast('Centang pernyataan izin pemilik suara dulu');
-    if (!upl.sample) return toast('Rekam atau pilih sampel suara dulu');
-    const engine = $('#cEngine').value;
-    if (engine === 'gemini' && !upl.consent) return toast('Gemini butuh rekaman persetujuan');
-    const btn = $('#cMake'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Mengkloning…';
-    A.cloneVoice(JSON.stringify({ name: $('#cName').value || 'Suara Saya', engine, sample: upl.sample, consent: upl.consent || '', agree: true }));
+  let sfxT = null;
+  $('#sfxQ').addEventListener('input', () => { clearTimeout(sfxT); sfxT = setTimeout(() => { sfxWeb = null; sfxShown = 60; renderSfxList(); }, 250); });
+  $('#sfxCat').addEventListener('change', () => { sfxWeb = null; sfxShown = 60; renderSfxList(); });
+  $('#sfxMore').addEventListener('click', () => { sfxShown += 60; renderSfxList(); });
+  $('#sfxReload').addEventListener('click', () => loadSfxCatalog(true));
+  $('#sfxWeb').addEventListener('click', async () => {
+    const q = $('#sfxQ').value.trim();
+    if (!q) return toast('Tulis kata kunci dulu (mis. vine boom)');
+    $('#sfxInfo').textContent = 'Mencari di myinstants…';
+    const r = await window.NEXA_FB('sound_search', { q });
+    if (!r.ok) { $('#sfxInfo').textContent = '⚠️ ' + ((r.data && r.data.error) || 'Gagal mencari'); return; }
+    sfxWeb = r.data.items || []; sfxShown = 60; renderSfxList();
   });
-
-  // ---------------------------------------------------------------- Studio: gambar & galeri
-  $('#imgMake').addEventListener('click', () => {
-    const p = $('#imgPrompt').value.trim(); if (!p) return toast('Tulis deskripsi gambar');
-    $('#imgMake').disabled = true; $('#imgOut').innerHTML = '<span class="spinner"></span> Membuat gambar…';
-    A.generateImage(p, $('#imgEnhance').checked);
-  });
-
-  function loadGallery() {
-    let items = [];
-    try { items = JSON.parse(A.gallery()); } catch (e) { items = []; }
-    $('#gallery').innerHTML = items.length ? items.map((it) => `<div class="it">${it.type === 'video'
-      ? `<video src="${mediaUrl(it.file)}" preload="metadata" controls playsinline></video>`
-      : `<img src="${mediaUrl(it.file)}" loading="lazy">`}<button class="btn ghost sm" data-mdel="${esc(it.file)}">🗑</button></div>`).join('')
-      : '<div class="empty" style="grid-column:1/-1">Belum ada hasil</div>';
-    $$('#gallery [data-mdel]').forEach((b) => b.addEventListener('click', () => { A.deleteMedia(b.dataset.mdel); loadGallery(); }));
-  }
-  $('#galRefresh').addEventListener('click', loadGallery);
 
   // ---------------------------------------------------------------- Kontrol
   $('#volRange').addEventListener('change', (e) => toast(A.quick('volume', e.target.value).replace(/^OK: /, '')));
@@ -529,15 +431,13 @@
     A.saveNotes(JSON.stringify(arr)); $('#noteInput').value = ''; renderNotes();
   });
 
-  // ---------------------------------------------------------------- Pengaturan: tes
-  $('#testVoice').addEventListener('click', () => { save(collect($('#page-settings'))); A.testVoice(`Halo, aku ${S.assistant_name || 'Nexa'}. Ada yang bisa kubantu?`, ''); });
   // ---------------------------------------------------------------- event dari Kotlin
   window.NEXA = {
     onEvent(raw) {
       let ev; try { ev = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { return; }
       const d = ev.data || {};
       switch (ev.type) {
-        case 'status': status = d; renderStatus(); break;
+        case 'status': status = d; renderStatus(); if (window.NEXA_STATUS) window.NEXA_STATUS(d); break;
         case 'log': onLog(ev.text || ''); break;
         case 'live': status.live = ev.on; setLive(ev.on); break;
         case 'tiktok': onTikTok(d); break;
@@ -546,26 +446,19 @@
         case 'keys': renderKeys(d); break;
         case 'api': if (window.NEXA_EXT) window.NEXA_EXT(ev); break;
         case 'busy': toast(d.text || '…'); break;
-        case 'image_done':
-          $('#imgMake').disabled = false; $('#imgOut').textContent = (d.result || '').replace(/^OK: /, '✓ ');
-          toast((d.result || '').startsWith('OK') ? 'Gambar tersimpan di Galeri 🖼️' : d.result, 4000); break;
-        case 'uploaded':
-          upl[d.purpose] = d.path;
-          if (STATUS_EL[d.purpose]) $(STATUS_EL[d.purpose]).textContent = '✓ ' + (d.name || 'siap');
-          break;
-        case 'cloned':
-          $('#cMake').disabled = false; $('#cMake').innerHTML = '🧬 Kloning sekarang';
-          if (d.error) toast('Gagal: ' + d.error, 5000); else { toast('Suara siap: ' + d.name + ' 🧬', 4000); loadVoices(); }
-          break;
-        case 'job': onJob(d); break;
         default: if (window.NEXA_EXT) window.NEXA_EXT(ev);
       }
     },
-    back() { if (page !== 'home') { go('home'); return true; } return false; },
+    back() {
+      if (page === 'onboard' || page === 'login') return false;
+      if (page === 'sfx') { A.sfxStop(); go('tiktok'); return true; }
+      if (page !== 'home') { go('home'); return true; }
+      return false;
+    },
   };
 
   // ---------------------------------------------------------------- untuk js/account.js
-  window.NEXA_UI = { A, $, $$, esc, toast, go, save, collect, loadSettings, sendChat: (t) => sendChat(t), get S() { return S; }, get page() { return page; } };
+  window.NEXA_UI = { A, $, $$, esc, toast, go, save, collect, loadSettings, renderStatus, sendChat: (t) => sendChat(t), get S() { return S; }, get page() { return page; }, get status() { return status; } };
 
   // ---------------------------------------------------------------- mulai
   loadSettings();
@@ -575,18 +468,20 @@
 
   // ---------------------------------------------------------------- tiruan untuk pratinjau browser
   function mockBridge() {
-    const st = { gemini_key: '', assistant_name: 'Nexa', wake_words: 'nexa', live_voice: 'Kore', gemini_voice_auto: true, gemini_voice: 'Kore', live_idle_sec: 45, tt_rate: 1.05,
-      tt_on_follow: true, tt_on_like: true, tt_on_gift: true, tt_on_share: true, tt_on_guest: true,
+    const st = { gemini_key: '', assistant_name: 'Nexa', wake_words: 'nexa', gemini_voice: 'Kore', tt_rate: 1.05, tt_sfx_on: true, tt_sfx_vol: 80, tt_sfx_max_sec: 6, tt_sfx_big_coins: 100,
+      tt_sfx_follow: '{"n":"Vine Boom","u":"x.mp3"}', tt_on_follow: true, tt_on_like: true, tt_on_gift: true,
       tt_tpl_follow: 'Terima kasih {nama} sudah follow!', tt_tpl_like: 'Makasih {nama} tap-tapnya!', tt_tpl_gift: 'Terima kasih {nama} untuk {jumlah} {hadiah}!',
-      tt_tpl_share: 'Makasih {nama} sudah share!', tt_tpl_guest: '{nama} ingin naik live.', tt_tpl_join: 'Halo {nama}!', tt_tpl_chat: '{nama} bilang {komentar}',
-      backend_url: 'http://127.0.0.1:5000', tt_bridge: 'ws://127.0.0.1:8090', tt_min_coins: 1, tt_like_min: 15, tt_cooldown_sec: 30 };
+      tt_min_coins: 1, tt_like_min: 15, tt_cooldown_sec: 30, onboarded: /onboard/.test(location.hash) ? false : true, fb_configured: true, premium_enabled: false, session: /login/.test(location.hash) ? '' : 'u1',
+      account: /login/.test(location.hash) ? '' : '{"uid":"u1","login":"natan@gmail.com","name":"Natan"}' };
     const noop = () => 'OK';
-    return { getSettings: () => JSON.stringify(st), saveSettings: noop, getStatus: () => JSON.stringify({ apiKey: true, mic: true, accessibility: true, notifications: false, phone: false, battery: false, version: '2.0.0' }),
+    const fbMock = { sounds: { cats: [{ id: 'memes', name: 'Meme', items: [{ n: 'Vine Boom', u: 'a.mp3' }, { n: 'Bruh', u: 'b.mp3' }, { n: 'Wow', u: 'c.mp3' }] }, { id: 'sfx', name: 'Sound effects', items: [{ n: 'Tepuk tangan', u: 'd.mp3' }] }] } };
+    return { getSettings: () => JSON.stringify(st), saveSettings: (j) => Object.assign(st, JSON.parse(j)), getStatus: () => JSON.stringify({ apiKey: false, mic: true, accessibility: true, notifications: false, phone: false, battery: false, version: '8.0.0' }),
       openSetting: noop, requestPermissions: noop, toggleLive: () => window.NEXA.onEvent(JSON.stringify({ type: 'live', on: !$('#orb').classList.contains('live') })),
       setWake: noop, sendText: noop, stopAgent: noop, dictate: noop, testVoice: noop, quick: () => 'OK: contoh', apps: () => '[{"name":"YouTube","pkg":"x"},{"name":"WhatsApp","pkg":"y"}]',
-      notes: () => '[]', saveNotes: noop, tiktokConnect: () => 'OK', tiktokDisconnect: noop, tiktokTest: noop, tiktokPause: noop, tiktokStats: () => '',
-      generateImage: noop, recordStart: () => 'OK', recordStop: noop, openUrl: noop, pickAudio: noop, makeVideo: () => 'OK:x', jobs: () => '[]', cancelJob: noop,
-      gallery: () => '[]', deleteMedia: noop, voices: () => '[{"id":"gemini:Kore","name":"Gemini Kore"}]', deleteVoice: noop, cloneVoice: noop, previewVoice: noop, checkKeys: noop, pickVideoAudio: noop, permStatus: () => '{"overlay":false,"mic":true}',
-      deviceId: () => 'A1B2C3D4E5F6', liveStart: noop, api: (id) => setTimeout(() => window.NEXA.onEvent({ type: 'api', data: { id, ok: false, status: 0, data: { error: 'pratinjau' } } }), 50) };
+      notes: () => '[]', saveNotes: noop, tiktokConnect: () => 'OK: menyambung', tiktokDisconnect: noop, tiktokTest: noop, tiktokPause: noop, tiktokStats: () => '',
+      openUrl: noop, previewVoice: noop, checkKeys: noop, sfxPreview: noop, sfxStop: noop, pasteText: () => '', setOnboarded: () => (st.onboarded = true),
+      permStatus: () => '{"overlay":false,"mic":true,"runtime":false,"accessibility":false,"notifications":false,"battery":false,"sdk":34}',
+      deviceId: () => 'A1B2C3D4E5F6', liveStart: noop, premiumAllowed: () => true, isOwner: () => false, premiumCheck: () => '{"invalid":true}',
+      fb: (id, action) => setTimeout(() => window.NEXA.onEvent({ type: 'api', data: { id, ok: !!fbMock[action], status: 200, data: fbMock[action] || { error: 'pratinjau' } } }), 50) };
   }
 })();

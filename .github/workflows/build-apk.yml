@@ -40,19 +40,24 @@ jobs:
             echo "Tanda tangan pribadi aktif ✓"
           fi
 
+      - name: Sidik jari tanda tangan (untuk login Google di Firebase)
+        if: env.KEYSTORE_B64 != ''
+        env:
+          NEXA_KEYSTORE_PASSWORD: ${{ secrets.NEXA_KEYSTORE_PASSWORD }}
+        run: |
+          keytool -list -v -keystore "$NEXA_KEYSTORE_FILE" -storepass "$NEXA_KEYSTORE_PASSWORD" 2>/dev/null \
+            | awk '/SHA1:/ && !a {print "NEXA_SHA1=" $2; a=1} /SHA256:/ && !b {print "NEXA_SHA256=" $2; b=1}' || true
+
       - name: Build APK (release, bertanda tangan)
         env:
           NEXA_KEYSTORE_PASSWORD: ${{ secrets.NEXA_KEYSTORE_PASSWORD }}
           NEXA_KEY_ALIAS: ${{ secrets.NEXA_KEY_ALIAS }}
           NEXA_KEY_PASSWORD: ${{ secrets.NEXA_KEY_PASSWORD }}
-          # Server pribadi NEXA (jalankan tools/setup_server.sh sekali). Kunci API TIDAK masuk APK.
-          NEXA_SERVER_URL: ${{ secrets.NEXA_SERVER_URL }}
-          NEXA_APP_TOKEN: ${{ secrets.NEXA_APP_TOKEN }}
-          # Mode mandiri: kunci API & rahasia Premium (tools/setup_keys.sh + tools/buat_kode.sh)
-          NEXA_GEMINI_KEY: ${{ secrets.NEXA_GEMINI_KEY }}
-          NEXA_FISH_KEY: ${{ secrets.NEXA_FISH_KEY }}
-          NEXA_TIKTOK_KEY: ${{ secrets.NEXA_TIKTOK_KEY }}
+          # Premium (sementara nonaktif) & Firebase (tools/setup_firebase.sh)
           NEXA_PREMIUM_SECRET: ${{ secrets.NEXA_PREMIUM_SECRET }}
+          NEXA_FB_API_KEY: ${{ secrets.NEXA_FB_API_KEY }}
+          NEXA_FB_PROJECT_ID: ${{ secrets.NEXA_FB_PROJECT_ID }}
+          NEXA_FB_WEB_CLIENT_ID: ${{ secrets.NEXA_FB_WEB_CLIENT_ID }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --stacktrace
@@ -60,7 +65,7 @@ jobs:
       - name: Ganti nama APK
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/release/*.apk out/NEXA-AI-BY-NATAN-v7.2.${{ github.run_number }}.apk
+          cp app/build/outputs/apk/release/*.apk out/NEXA-AI-BY-NATAN-v8.0.${{ github.run_number }}.apk
 
       - uses: actions/upload-artifact@v4
         with:

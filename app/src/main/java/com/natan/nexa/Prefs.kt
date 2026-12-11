@@ -6,7 +6,8 @@ import org.json.JSONObject
 /**
  * Semua pengaturan NEXA disimpan di HP (SharedPreferences).
  * UI (assets/web) membaca & menulis lewat toJson()/applyJson().
- * Semua kunci API (Gemini, Fish Audio, TikTok) disimpan di sini — aplikasi berjalan mandiri tanpa Termux.
+ * Kunci Gemini milik masing-masing pengguna disimpan di HP ini. Kunci TikTok (Euler Stream) & katalog
+ * sound effect diambil dari Firebase milik pembuat aplikasi.
  */
 class Prefs(context: Context) {
     private val sp = context.applicationContext.getSharedPreferences("nexa", Context.MODE_PRIVATE)
@@ -30,7 +31,7 @@ class Prefs(context: Context) {
     companion object {
         /** key → nilai default. Tipe default menentukan tipe penyimpanan. */
         /** Kolom kunci API: di layar ditampilkan kosong bila memakai kunci bawaan. */
-        val KEY_FIELDS = setOf("gemini_key", "fish_key", "tt_api_key")
+        val KEY_FIELDS = setOf("gemini_key", "tt_api_key")
         val DEFAULTS: Map<String, Any> = linkedMapOf(
             // --- Asisten ---
             "assistant_name" to "Nexa",
@@ -46,14 +47,20 @@ class Prefs(context: Context) {
             "premium_code" to "",
             "account" to "",
             "accounts" to "[]",
-            // Mode mandiri: akun & saran disimpan di HP
-            "local_users" to "{}",
-            "local_feedback" to "[]",
+            // Firebase (login email / Google)
+            "fb_uid" to "",
+            "fb_token" to "",
+            "fb_refresh" to "",
+            "fb_exp" to "0",
+            "fb_email" to "",
+            "fb_owner" to false,
+            // Layar izin pertama kali sudah dilewati?
+            "onboarded" to false,
             "user_name" to "",
             "auto_greet" to true,
             "assistant_lang" to "Indonesia",
             "voice_spec" to "",
-            // Suara Live: "gemini:Kore" (suara Gemini) atau "fish:<id>" (suara pilihan/kloning)
+            // Suara Live: "gemini:Kore" (30 suara Google Gemini)
             "live_voice_spec" to "",
             "gemini_key" to "",
             "agent_model" to "gemini-3.8-flash",
@@ -66,16 +73,10 @@ class Prefs(context: Context) {
             "live_barge_in" to true,
             "image_model" to "gemini-3.1-flash-image",
             "enhance_prompt" to true,
-            // --- Kunci API lain (semua tersimpan di HP, tanpa server) ---
-            "fish_key" to "",
-            "fish_model" to "s2.1-pro",           // s2.1-pro | s2.1-pro-free | s2-pro
             // --- Suara mode perintah ---
-            "voice_engine" to "gemini",          // gemini | fish | android | sovits
+            "voice_engine" to "gemini",          // gemini | android | sovits
             "tts_model" to "gemini-3.8-flash-tts",
             "tts_voice" to "Kore",
-            "fish_voice" to "",                  // reference_id suara Fish (kloning)
-            "video_voice" to "gemini:Kore",      // gemini:Kore | fish:<id>
-            "voices" to "[]",                    // suara kloning tersimpan
             // --- GPT-SoVITS (opsional, PC) ---
             "sovits_url" to "",
             "sovits_ref" to "",
@@ -86,7 +87,7 @@ class Prefs(context: Context) {
             "tt_api_key" to "",
             "tt_bridge" to "ws://127.0.0.1:8090",
             "tt_username" to "",
-            "tt_engine" to "android",            // android | gemini | fish
+            "tt_engine" to "android",            // android | gemini
             "tt_rate" to 1.05f,
             "tt_on_follow" to true,
             "tt_on_like" to true,
@@ -100,6 +101,19 @@ class Prefs(context: Context) {
             "tt_like_min" to 15,
             "tt_cooldown_sec" to 30,
             "tt_queue_max" to 25,
+            // Sound effect TikTok (katalog myinstants dari Firebase). Nilai: {"n":"nama","u":"url mp3"}
+            "tt_sfx_on" to true,
+            "tt_sfx_vol" to 80,
+            "tt_sfx_max_sec" to 6,
+            "tt_sfx_big_coins" to 100,
+            "tt_sfx_follow" to "",
+            "tt_sfx_like" to "",
+            "tt_sfx_gift" to "",
+            "tt_sfx_gift_big" to "",
+            "tt_sfx_share" to "",
+            "tt_sfx_guest" to "",
+            "tt_sfx_join" to "",
+            "tt_sfx_chat" to "",
             "tt_tpl_follow" to "Terima kasih {nama} sudah follow! Selamat datang di keluarga kita!\nMakasih banyak {nama} udah follow, jangan lupa nyalain notifikasinya ya!",
             "tt_tpl_like" to "Wah {nama} tap tap layar {like} kali, makasih banyak ya!\nTerima kasih {nama} untuk tap-tapnya!",
             "tt_tpl_gift" to "Terima kasih {nama} untuk {jumlah} {hadiah}, senilai {total_koin} koin! Kamu luar biasa!",
@@ -123,10 +137,9 @@ class Prefs(context: Context) {
     fun builtIn(k: String): String = when (k) {
         "server_url" -> BuildConfig.SERVER_URL
         "app_token" -> BuildConfig.APP_TOKEN
-        // Server aktif → semua lewat server. Mode mandiri → kunci tertanam dari build (Termux → GitHub Secrets).
-        "gemini_key" -> if (serverOn()) Route.SERVER else BuildConfig.GEMINI_KEY
-        "fish_key" -> if (serverOn()) Route.SERVER else BuildConfig.FISH_KEY
-        "tt_api_key" -> if (serverOn()) Route.SERVER else BuildConfig.TIKTOK_KEY
+        // Gemini: kunci milik pengguna sendiri (tidak ada kunci bawaan).
+        // TikTok: kosong = kunci Euler Stream dari Firebase pembuat aplikasi (lihat TikTokLiveManager).
+        "gemini_key", "tt_api_key" -> if (serverOn()) Route.SERVER else ""
         else -> ""
     }
     fun bool(k: String): Boolean = sp.getBoolean(k, DEFAULTS[k] as? Boolean ?: false)
@@ -154,11 +167,14 @@ class Prefs(context: Context) {
         KEY_FIELDS.forEach { k -> put("builtin_$k", builtIn(k).isNotEmpty()) }
         put("server_active", serverOn())
         put("premium_secret_set", BuildConfig.PREMIUM_SECRET.isNotEmpty())
-        remove("app_token"); remove("server_url")
+        put("premium_enabled", Premium.ENABLED)
+        put("fb_configured", com.natan.nexa.cloud.Fire.configured)
+        // Token login tidak perlu dibaca UI
+        remove("app_token"); remove("server_url"); remove("fb_token"); remove("fb_refresh")
     }
 
     fun applyJson(json: JSONObject) {
-        json.keys().forEach { k -> if (DEFAULTS.containsKey(k)) put(k, json.get(k)) }
+        json.keys().forEach { k -> if (DEFAULTS.containsKey(k) && !k.startsWith("fb_")) put(k, json.get(k)) }
         syncRoute()
     }
 
@@ -170,7 +186,7 @@ class Prefs(context: Context) {
     val geminiAuto: Boolean get() = bool("gemini_voice_auto") && geminiApiKey.isNotEmpty()
     /** Suara Live (Gemini native audio hanya mendukung suara Gemini). */
     val autoVoice: String get() = str("gemini_voice").ifBlank { "Kore" }
-    /** Suara pilihan untuk asisten & video: "gemini:Kore" | "fish:<id>". */
+    /** Suara pilihan untuk asisten: "gemini:Kore". */
     val autoSpec: String get() = str("voice_spec").ifBlank { "gemini:$autoVoice" }
     var liveVoice: String
         get() = str("live_voice_spec").takeIf { it.startsWith("gemini:") }?.substringAfter(':')
@@ -185,15 +201,11 @@ class Prefs(context: Context) {
     var geminiVoice: String
         get() = if (geminiAuto) (if (autoSpec.startsWith("gemini:")) autoSpec.substringAfter(':') else autoVoice) else str("tts_voice")
         set(v) = put("tts_voice", v)
-    val fishVoice: String
-        get() = if (geminiAuto && autoSpec.startsWith("fish:")) autoSpec.substringAfter(':') else str("fish_voice")
-    val videoVoice: String get() = if (geminiAuto) autoSpec else str("video_voice")
     var sovitsUrl: String get() = str("sovits_url").trimEnd('/'); set(v) = put("sovits_url", v)
     var sovitsRefPath: String get() = str("sovits_ref"); set(v) = put("sovits_ref", v)
     var sovitsPromptText: String get() = str("sovits_prompt"); set(v) = put("sovits_prompt", v)
     var sovitsLang: String get() = str("sovits_lang"); set(v) = put("sovits_lang", v)
     var backendUrl: String get() = str("backend_url").trimEnd('/'); set(v) = put("backend_url", v)
     var backendToken: String get() = str("backend_token"); set(v) = put("backend_token", v)
-    val fishKey: String get() = str("fish_key")
     val assistantName: String get() = str("assistant_name").ifBlank { "Nexa" }
 }

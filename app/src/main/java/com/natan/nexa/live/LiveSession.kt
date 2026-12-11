@@ -165,9 +165,9 @@ class LiveSession(
         this.greet = greet
         this.firstCommand = command
         if (running.getAndSet(true)) return
-        if (prefs.geminiApiKey.isEmpty()) { log("Isi Gemini API key dulu."); running.set(false); return }
+        if (prefs.geminiApiKey.isEmpty()) { log("Isi Gemini API key kamu dulu: Pengaturan → 🔑 Kunci API Gemini (panduan ada di Tentang & Tutorial)."); running.set(false); return }
         resumeHandle = null; everReady = false; reconnectTries = 0; quiet = false; pendingQuiet = false; modelIdx = 0
-        oa = liveSpec.startsWith("fish:")
+        oa = false   // suara Live selalu suara asli Gemini (Fish Audio sudah dihapus)
         if (oa) startVoiceWorker()
         setupAudioRoute(true)
         startPlayer()
@@ -226,7 +226,7 @@ class LiveSession(
             if (running.get() && everReady && code != 1007 && reconnectTries < 6) return  // onClosed akan menyambung ulang
             log("Live ditutup server ($code) $reason")
             if (code == 1007 || "API key" in reason)
-                log("Tips: buka Pengaturan → 🔌 Cek koneksi semua API. Bila Gemini ❌, buat kunci baru di aistudio.google.com/apikey lalu jalankan setup_keys.sh lagi (atau tempel di Pengaturan).")
+                log("Tips: buka Pengaturan → 🔑 Kunci API Gemini → Cek kunci. Bila ❌, buat kunci baru di aistudio.google.com/apikey (panduan lengkap ada di Pengaturan → Tentang & Tutorial).")
         }
 
         override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {

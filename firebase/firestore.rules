@@ -1,0 +1,30 @@
+rules_version = '2';
+// NEXA AI BY NATAN — aturan database Firestore.
+// __OWNER_UID__ diganti otomatis oleh tools/setup_firebase.sh dengan UID akun admin pembuat aplikasi.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isOwner() { return signedIn() && request.auth.uid == '__OWNER_UID__'; }
+
+    // Pengaturan pusat (kunci TikTok Euler Stream, UID pembuat): dibaca pengguna yang login, ditulis pembuat saja.
+    match /config/{doc} {
+      allow read: if signedIn();
+      allow write: if isOwner();
+    }
+    // Katalog sound effect (myinstants): dibaca pengguna yang login, ditulis pembuat saja.
+    match /sound_catalog/{doc} {
+      allow read: if signedIn();
+      allow write: if isOwner();
+    }
+    // Profil pengguna: hanya pemiliknya (dan pembuat aplikasi).
+    match /users/{uid} {
+      allow read, write: if signedIn() && (request.auth.uid == uid || isOwner());
+    }
+    // Saran & masukan: pengguna mengirim & membaca miliknya; pembuat membaca & membalas semuanya.
+    match /feedback/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isOwner());
+      allow update, delete: if isOwner();
+    }
+  }
+}

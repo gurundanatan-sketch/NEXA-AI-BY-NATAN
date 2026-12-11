@@ -105,32 +105,6 @@ class GeminiTts(
     }
 }
 
-// -------------------------------------------------------------------------
-// 3) FISH AUDIO TTS — suara kloning (reference_id) langsung dari HP
-// -------------------------------------------------------------------------
-class FishTts(
-    private val apiKey: String,
-    private val model: String,       // s2.1-pro | s2.1-pro-free | s2-pro
-    private val referenceId: String, // id suara kloning; kosong = suara default
-) : TtsEngine {
-    override suspend fun synthesize(text: String): ByteArray = withContext(Dispatchers.IO) {
-        // Lebih ekspresif & tidak monoton (natural seperti manusia)
-        call(text, "mp3")
-    }
-
-    /** PCM 16-bit mono 24 kHz untuk Live. */
-    fun pcm24k(text: String): ByteArray = call(text, "pcm")
-
-    private fun call(text: String, format: String): ByteArray {
-        val body = JSONObject().put("text", text).put("format", format)
-            .put("normalize", true).put("temperature", 0.85).put("top_p", 0.85)
-        if (format == "pcm") body.put("sample_rate", 24_000)
-        if (referenceId.isNotBlank()) body.put("reference_id", referenceId)
-        return Http.post("https://api.fish.audio/v1/tts", body,
-            mapOf("Authorization" to "Bearer $apiKey", "model" to model), 180_000)
-    }
-}
-
 /**
  * Gemini TTS otomatis: mencoba model pilihan dulu, lalu model cadangan bila model itu
  * tidak tersedia untuk kunci ini. Model yang berhasil diingat untuk panggilan berikutnya.
@@ -169,33 +143,17 @@ class GeminiAutoTts(private val p: Prefs, private val voice: String, private val
     }
 }
 
-/** Membuat mesin suara dari spesifikasi "mesin:id", mis. gemini:Kore, fish:<id>. */
+/** Membuat mesin suara dari spesifikasi "gemini:<nama suara>" (hanya suara Google Gemini). */
 object Tts {
-    /** Audio PCM 24 kHz untuk Live dengan suara Fish Audio (termasuk suara kloning). */
-    fun pcm24k(p: Prefs, spec: String, text: String): ByteArray {
-        val id = spec.substringAfter(':', "")
-        return when (spec.substringBefore(':')) {
-            else -> {
-                require(p.fishKey.isNotBlank()) { "Kunci Fish Audio belum diatur" }
-                FishTts(p.fishKey, p.str("fish_model"), id).pcm24k(text)
-            }
-        }
-    }
+    /** Suara Live selalu suara asli Gemini Live — tidak ada mesin suara terpisah lagi. */
+    fun pcm24k(p: Prefs, spec: String, text: String): ByteArray =
+        throw UnsupportedOperationException("Suara Live memakai suara Gemini")
 
-    /** style: gaya bicara khusus (mis. tokoh video "ceria, bersemangat"); kosong = gaya pengaturan. */
+    /** style: gaya bicara khusus; kosong = gaya pengaturan. */
     fun fromSpec(p: Prefs, spec: String, style: String = ""): TtsEngine {
-        val engine = spec.substringBefore(':')
-        val id = spec.substringAfter(':', "")
-        return when (engine) {
-            "fish" -> {
-                require(p.fishKey.isNotBlank()) { "Kunci Fish Audio belum diisi di Pengaturan" }
-                FishTts(p.fishKey, p.str("fish_model"), id.ifBlank { p.fishVoice })
-            }
-            else -> {
-                require(p.geminiApiKey.isNotBlank()) { "Kunci Gemini belum diisi di Pengaturan" }
-                GeminiAutoTts(p, id.ifBlank { p.geminiVoice }, style)
-            }
-        }
+        require(p.geminiApiKey.isNotBlank()) { "Isi Gemini API key kamu dulu di Pengaturan → Kunci API Gemini" }
+        val id = spec.substringAfter(':', "").takeIf { spec.startsWith("gemini:") }.orEmpty()
+        return GeminiAutoTts(p, id.ifBlank { p.geminiVoice }, style)
     }
 }
 
@@ -259,14 +217,13 @@ class VoiceOutput(private val context: Context) {
 
     private fun engine(p: Prefs, name: String): TtsEngine? = when (name) {
         "gemini" -> if (p.geminiApiKey.isNotEmpty()) GeminiAutoTts(p, p.geminiVoice) else null
-        "fish" -> if (p.fishKey.isNotEmpty()) FishTts(p.fishKey, p.str("fish_model"), p.fishVoice) else null
         "sovits" -> if (p.sovitsUrl.isNotEmpty() && p.sovitsRefPath.isNotEmpty())
             GptSovitsTts(p.sovitsUrl, p.sovitsRefPath, p.sovitsPromptText, p.sovitsLang) else null
         else -> null
     }
 
     /**
-     * Ucapkan teks. engineName: gemini | fish | sovits | android (default = pengaturan).
+     * Ucapkan teks. engineName: gemini | sovits | android (default = pengaturan).
      * Jika mesin utama gagal → Gemini → TTS Android sebagai cadangan terakhir.
      * Mengembalikan pesan error, atau null jika berhasil.
      */
@@ -287,7 +244,7 @@ class VoiceOutput(private val context: Context) {
         return if (errors.isEmpty()) null else errors.joinToString("; ")
     }
 
-    /** Ucapkan dengan spesifikasi suara tertentu (gemini:Kore, fish:<id>). Melempar error bila gagal. */
+    /** Ucapkan dengan spesifikasi suara tertentu (gemini:Kore). Melempar error bila gagal. */
     suspend fun speakSpec(text: String, spec: String) = play(Tts.fromSpec(Prefs(context), spec).synthesize(text))
 
     fun stop() {

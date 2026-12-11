@@ -1,10 +1,39 @@
 # NEXA AI BY NATAN
 
-Asisten AI super-agent untuk Android. NEXA bisa **ngobrol real-time dua arah (dan disela)**, **dipanggil dengan menyebut namanya**, **mengendalikan HP**, **membaca & membalas chat**, **mengurus telepon**, **membantu live TikTok**, serta **membuat gambar & video panjang dengan suara kloning atau suara asli**.
-
-> ⚠️ **Status:** kode aplikasi Android dibangun otomatis oleh GitHub Actions (lihat tab **Actions**). Server media dan TikTok bridge sudah diuji dengan data tiruan. Fitur yang bergantung pada API pihak ketiga (Gemini, OpenAI, MiniMax, TikTok) perlu dicoba dengan kunci API Anda sendiri.
+Asisten AI untuk Android, dibuat oleh dan untuk tunanetra. NEXA bisa **ngobrol real-time dua arah (dan disela)**,
+**dipanggil dengan menyebut namanya**, **mengendalikan HP**, **membaca & membalas chat**, **mengurus telepon**,
+dan **membantu live TikTok** (lengkap dengan sound effect).
 
 ---
+
+## 🆕 Versi 8.0 — Firebase & kunci Gemini milik tiap pengguna
+
+- **Semua AI memakai Google Gemini.** Setiap pengguna mengisi **Gemini API key miliknya sendiri**
+  (Pengaturan → 🔑 Kunci API Gemini), jadi kuota & biaya ditanggung masing-masing. Panduan lengkap membuat kunci
+  ada di aplikasi: Pengaturan → 📖 Tentang NEXA & Tutorial.
+- **Fish Audio, pembuat video, dan kloning suara dihapus.** Tab **Studio** diganti tab **⚙️ Pengaturan**.
+- **Premium sementara dinonaktifkan** (semua fitur gratis). Setelannya tetap ada; aktifkan lagi dengan mengubah
+  `Premium.ENABLED = true` di `app/src/main/java/com/natan/nexa/Premium.kt`.
+- **Firebase:** login **Email** atau **Google**, profil, saran & balasan disimpan di Firestore.
+- **TikTok LIVE:** kunci **Euler Stream** disimpan di Firebase (config/tiktok) dan dipakai semua pengguna — tidak perlu isi apa pun.
+- **Sound effect TikTok** dari koleksi **myinstants** (katalog disimpan di Firebase: `sound_catalog`), bisa dipilih per event
+  (follow, like, hadiah, hadiah besar, share, minta naik live, masuk, komentar).
+- **Pertama kali dibuka:** layar semua izin (✅ Izinkan semua) → lalu pilihan **Masuk dengan Google / Email**.
+
+### Pengaturan dari Termux (pembuat aplikasi)
+
+| Perintah | Fungsi |
+|---|---|
+| `bash tools/setup_firebase.sh` | Sekali saja: sambungkan Firebase (aplikasi Android, SHA-1, Firestore + aturan, akun admin, kunci TikTok), lalu build APK |
+| `bash tools/isi_sound.sh` | Isi/perbarui katalog sound effect myinstants ke Firebase |
+| `bash tools/kunci_tiktok.sh` | Ganti kunci Euler Stream untuk semua pengguna (tanpa build ulang) |
+| `bash tools/setup_signing.sh` | Tanda tangan pribadi APK (sudah dilakukan) |
+
+> `~/.nexa_firebase` berisi akses admin Firebase — jangan dibagikan atau diunggah ke GitHub.
+
+---
+
+## Riwayat versi lama
 
 ## 🆕 Versi 7.2
 

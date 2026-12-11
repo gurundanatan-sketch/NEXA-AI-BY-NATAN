@@ -38,10 +38,6 @@ object AgentRunner {
             announce("Ada telepon masuk dari $caller. Mau diangkat atau ditolak?")
         }
         ToolExecutor.onBackgroundResult = { msg -> announce(msg) }
-        com.natan.nexa.studio.VideoJobs.onFinished = { job ->
-            announce(if (job.optString("status") == "done") "Videonya sudah jadi dan tersimpan di Galeri."
-            else "Pembuatan video gagal. ${job.optString("message").take(120)}")
-        }
     }
 
     /** Umumkan lewat mode Live bila aktif, kalau tidak lewat TTS biasa. */
@@ -56,7 +52,7 @@ object AgentRunner {
         if (isBusy) { log("Masih mengerjakan tugas sebelumnya. Tekan Stop dulu."); return }
         val app = context.applicationContext
         val prefs = Prefs(app)
-        if (prefs.geminiApiKey.isEmpty()) { log("Isi Gemini API key dulu."); return }
+        if (prefs.geminiApiKey.isEmpty()) { log("Isi Gemini API key kamu dulu: Pengaturan → 🔑 Kunci API Gemini."); return }
         val v = voice ?: VoiceOutput(app).also { voice = it }
 
         job = scope.launch {
