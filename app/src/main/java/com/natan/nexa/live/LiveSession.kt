@@ -62,7 +62,7 @@ class LiveSession(
     companion object {
         private const val IN_RATE = 16_000
         private const val OUT_RATE = 24_000
-        private const val CHUNK_MS = 100
+        private const val CHUNK_MS = 60   // potongan suara kecil = respons lebih cepat
         private const val WS_URL =
             "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
         private const val WS_TOKEN_URL =
@@ -412,6 +412,12 @@ class LiveSession(
             .put("tools", JSONArray()
                 .put(JSONObject().put("functionDeclarations", Tools.declarations(forLive = true)))
                 .put(JSONObject().put("googleSearch", JSONObject())))
+            // Respons cepat: Nexa langsung menjawab begitu kamu berhenti bicara (jeda bisa diatur, bawaan 0,3 detik)
+            .put("realtimeInputConfig", JSONObject().put("automaticActivityDetection", JSONObject()
+                .put("startOfSpeechSensitivity", "START_SENSITIVITY_HIGH")
+                .put("endOfSpeechSensitivity", "END_SENSITIVITY_HIGH")
+                .put("prefixPaddingMs", 20)
+                .put("silenceDurationMs", prefs.int("live_silence_ms").coerceIn(150, 2000))))
             .put("inputAudioTranscription", JSONObject())
             .put("outputAudioTranscription", JSONObject())
             // Sesi lebih panjang: konteks lama dipadatkan otomatis
@@ -562,7 +568,8 @@ class LiveSession(
                 .setSampleRate(OUT_RATE)
                 .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                 .build())
-            .setBufferSizeInBytes(minBuf * 4)
+            .setBufferSizeInBytes(minBuf * 2)
+            .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
             .setTransferMode(AudioTrack.MODE_STREAM)
             .build()
         track = t

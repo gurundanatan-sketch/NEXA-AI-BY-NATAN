@@ -65,6 +65,7 @@ class Prefs(context: Context) {
             "live_voice_spec" to "",
             "gemini_key" to "",
             "agent_model" to "gemini-3.8-flash",
+            "live_silence_ms" to 300,             // jeda diam sebelum Nexa menjawab (ms)
             "live_model" to LIVE_DEFAULT,           // standar & hemat kuota (tier gratis AI Studio)
             "live_voice" to "Kore",
             // Suara Gemini otomatis: satu saklar, satu pilihan suara untuk semua (perintah, Live, video).

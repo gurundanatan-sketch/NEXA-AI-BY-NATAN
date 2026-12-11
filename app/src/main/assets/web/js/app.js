@@ -65,6 +65,10 @@
     const v = e.target.value;
     save({ voice_spec: v, tts_voice: v.slice(7) }); toast(`Suara asisten: ${v.slice(7)} ✓`);
   });
+  $('[data-pref="live_silence_ms"]').addEventListener('change', (e) => {
+    save({ live_silence_ms: Number(e.target.value) });
+    toast('Kecepatan jawab disimpan ✓' + (status.live ? ' — matikan & nyalakan Live lagi' : ''));
+  });
   $('#gLiveVoice').addEventListener('change', (e) => {
     const v = e.target.value;
     save({ live_voice_spec: v, gemini_voice: v.slice(7) });
