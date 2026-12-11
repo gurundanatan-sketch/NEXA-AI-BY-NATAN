@@ -166,7 +166,7 @@ class LiveSession(
         this.firstCommand = command
         if (running.getAndSet(true)) return
         if (prefs.geminiApiKey.isEmpty()) { log("Isi Gemini API key kamu dulu: Pengaturan → 🔑 Kunci API Gemini (panduan ada di Tentang & Tutorial)."); running.set(false); return }
-        resumeHandle = null; everReady = false; reconnectTries = 0; quiet = false; pendingQuiet = false; modelIdx = 0
+        resumeHandle = null; everReady = false; reconnectTries = 0; quiet = false; pendingQuiet = false; modelIdx = 0; quotaTries = 0
         oa = false   // suara Live selalu suara asli Gemini (Fish Audio sudah dihapus)
         if (oa) startVoiceWorker()
         setupAudioRoute(true)
@@ -225,6 +225,8 @@ class LiveSession(
             if (retryAuth(code, reason)) return
             if (running.get() && everReady && code != 1007 && reconnectTries < 6) return  // onClosed akan menyambung ulang
             log("Live ditutup server ($code) $reason")
+            if ("quota" in reason.lowercase())
+                log("Kuota Gemini kamu habis untuk semua model Live. Tunggu reset harian (±15.00–16.00 WITA) atau aktifkan billing di AI Studio.")
             if (code == 1007 || "API key" in reason)
                 log("Tips: buka Pengaturan → 🔑 Kunci API Gemini → Cek kunci. Bila ❌, buat kunci baru di aistudio.google.com/apikey (panduan lengkap ada di Pengaturan → Tentang & Tutorial).")
         }
@@ -251,19 +253,43 @@ class LiveSession(
 
     /** Kunci ditolak sebelum tersambung → coba cara masuk berikutnya (header → ?key= → token sementara). */
     /** Model Live cadangan bila model pilihan tidak tersedia untuk kunci ini. */
-    private val liveModels: List<String> get() = listOf(prefs.liveModel,
-        "gemini-2.5-flash-native-audio-preview-12-2025", "gemini-3.1-flash-live-preview",
-        "gemini-2.5-flash-native-audio-preview-09-2025").filter { it.isNotBlank() }.distinct()
+    /** Model yang kuotanya habis dalam 6 jam terakhir: "model@waktu;model@waktu". */
+    private fun skipped(): Map<String, Long> = prefs.str("live_skip").split(';').mapNotNull {
+        val m = it.substringBefore('@'); val t = it.substringAfter('@', "").toLongOrNull()
+        if (m.isBlank() || t == null || System.currentTimeMillis() - t > 6 * 3_600_000L) null else m to t
+    }.toMap()
+
+    private val liveModels: List<String> get() {
+        val all = listOf(prefs.liveModel, "gemini-3.8-live",
+            "gemini-3.1-flash-live-preview", "gemini-2.5-flash-native-audio-preview-12-2025")
+            .filter { it.isNotBlank() }.distinct()
+        // Model yang kuotanya habis dilewati 6 jam → Live langsung tersambung tanpa mencoba ulang
+        val ok = all.filter { it !in skipped() }
+        return ok.ifEmpty { all }
+    }
+    private var quotaTries = 0
     private var modelIdx = 0
     private val currentModel: String get() = liveModels.getOrElse(modelIdx) { prefs.liveModel }
 
-    /** Model ditolak ("not found / not supported") sebelum tersambung → coba model berikutnya. */
+    /** Model ditolak ("not found / not supported") atau kuotanya habis → coba model berikutnya. */
     private fun retryModel(code: Int, reason: String): Boolean {
         val r = reason.lowercase()
-        val modelErr = code == 1008 && ("not found" in r || "not supported" in r || "model" in r) && "api key" !in r
-        if (!modelErr || ready.get() || everReady || !running.get() || modelIdx >= liveModels.size - 1) return false
-        modelIdx++
-        log("Model Live tidak tersedia, mencoba ${currentModel}…")
+        val modelErr = code == 1008 && ("not found" in r || "not supported" in r || "model" in r) && "api key" !in r && !everReady
+        val quotaErr = "quota" in r || "resource_exhausted" in r || "rate limit" in r
+        if (!(modelErr || quotaErr) || !running.get()) return false
+        if (quotaErr) {
+            if (++quotaTries > 3 || liveModels.size <= 1) return false   // semua model habis kuota
+            val now = System.currentTimeMillis()
+            prefs.put("live_skip", (skipped() + (currentModel to now)).entries.joinToString(";") { "${it.key}@${it.value}" })
+            if (liveModels.all { it in skipped() }) return false
+            modelIdx = 0   // daftar sudah tanpa model yang kuotanya habis
+        } else {
+            if (modelIdx >= liveModels.size - 1) return false
+            modelIdx++
+        }
+        resumeHandle = null   // sesi lama milik model sebelumnya
+        log(if (quotaErr) "Kuota model habis, pindah ke ${currentModel}…" else "Model Live tidak tersedia, mencoba ${currentModel}…")
+        ready.set(false)
         ws = null
         connect()
         return true
