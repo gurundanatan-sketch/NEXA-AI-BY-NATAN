@@ -381,6 +381,16 @@ class NexaBridge(private val act: MainActivity) {
     @JavascriptInterface fun tiktokPause(paused: Boolean) { TikTokLiveManager.paused = paused }
     @JavascriptInterface fun tiktokStats(): String = TikTokLiveManager.stats()
 
+    // ------------------------------------------------------------------ pustaka pribadi
+    @JavascriptInterface fun libraryList(): String = com.natan.nexa.agent.Library.list(ctx).toString()
+    @JavascriptInterface fun libraryAdd() = act.runOnUiThread {
+        try { act.bookPicker.launch(arrayOf("application/pdf", "text/plain")) }
+        catch (e: Exception) { emit("toast", JSONObject().put("text", "Pemilih file tidak bisa dibuka")) }
+    }
+    @JavascriptInterface fun libraryUpdate(id: String, title: String, author: String) =
+        com.natan.nexa.agent.Library.update(ctx, id, title, author)
+    @JavascriptInterface fun libraryRemove(id: String) = com.natan.nexa.agent.Library.remove(ctx, id)
+
     // ------------------------------------------------------------------ sound effect TikTok
     /** Dengarkan contoh sound effect (url MP3 myinstants). */
     @JavascriptInterface fun sfxPreview(url: String) {

@@ -39,7 +39,7 @@ class Prefs(context: Context) {
             "wake_words" to "nexa, neksa, nexsa, next a, nek sa, nexa ai",
             "wake_enabled" to false,
             "wake_mute_beep" to true,
-            "live_idle_sec" to 0,
+            "live_idle_sec" to 120,              // tidur otomatis setelah 2 menit tanpa obrolan (0 = tidak pernah)
             // --- Gemini ---
             "server_url" to "",
             "app_token" to "",
@@ -65,7 +65,10 @@ class Prefs(context: Context) {
             "live_voice_spec" to "",
             "gemini_key" to "",
             "agent_model" to "gemini-3.8-flash",
-            "live_skip" to "",                    // model Live yang kuotanya habis: "model@waktu" (dilewati 6 jam)
+            "live_skip" to "",
+            "bible_version" to "imb",            // Alkitab bawaan: Indonesian Modern Bible (YAKIN)
+            "live_resume" to "",                 // sesi Live terakhir: handle|waktu|model
+            "sleep_wake" to false,                    // model Live yang kuotanya habis: "model@waktu" (dilewati 6 jam)
             "live_silence_ms" to 300,             // jeda diam sebelum Nexa menjawab (ms)
             "live_model" to LIVE_DEFAULT,           // stabil & paling cepat; cadangan otomatis bila kuota habis
             "live_voice" to "Kore",

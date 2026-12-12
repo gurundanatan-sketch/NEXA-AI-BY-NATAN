@@ -33,6 +33,7 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okio.ByteString
 import org.json.JSONArray
+import com.natan.nexa.agent.Library
 import org.json.JSONObject
 import java.net.URLEncoder
 import java.text.SimpleDateFormat
@@ -142,6 +143,15 @@ class LiveSession(
 
     // Sesi tanpa batas: sambung ulang otomatis memakai handle resumption Gemini.
     @Volatile private var resumeHandle: String? = null
+    @Volatile private var resumed = false
+
+    /** Sesi terakhir (≤ 60 menit, model sama) → dilanjutkan supaya obrolan tetap diingat. */
+    private fun savedHandle(): String? {
+        val p = prefs.str("live_resume").split('|')
+        if (p.size < 3 || p[0].isBlank()) return null
+        val fresh = System.currentTimeMillis() - (p[1].toLongOrNull() ?: 0) < 60 * 60_000L
+        return if (fresh && p[2] == liveModels.firstOrNull()) p[0] else null
+    }
     @Volatile private var everReady = false
     @Volatile private var reconnectTries = 0
     // Mode diam: Nexa tidak bersuara sampai dipanggil lagi.
@@ -166,7 +176,7 @@ class LiveSession(
         this.firstCommand = command
         if (running.getAndSet(true)) return
         if (prefs.geminiApiKey.isEmpty()) { log("Isi Gemini API key kamu dulu: Pengaturan → 🔑 Kunci API Gemini (panduan ada di Tentang & Tutorial)."); running.set(false); return }
-        resumeHandle = null; everReady = false; reconnectTries = 0; quiet = false; pendingQuiet = false; modelIdx = 0; quotaTries = 0
+        resumeHandle = savedHandle(); resumed = resumeHandle != null; everReady = false; reconnectTries = 0; quiet = false; pendingQuiet = false; modelIdx = 0; quotaTries = 0
         oa = false   // suara Live selalu suara asli Gemini (Fish Audio sudah dihapus)
         if (oa) startVoiceWorker()
         setupAudioRoute(true)
@@ -221,6 +231,10 @@ class LiveSession(
         override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
             webSocket.close(1000, null)
             if (webSocket !== ws) return
+            if (!everReady && resumed && running.get() && "quota" !in reason.lowercase()) {
+                resumed = false; resumeHandle = null; prefs.put("live_resume", "")
+                ws = null; connect(); return   // sesi lama kedaluwarsa → mulai obrolan baru
+            }
             if (retryModel(code, reason)) return
             if (retryAuth(code, reason)) return
             if (running.get() && everReady && code != 1007 && reconnectTries < 6) return  // onClosed akan menyambung ulang
@@ -287,7 +301,7 @@ class LiveSession(
             if (modelIdx >= liveModels.size - 1) return false
             modelIdx++
         }
-        resumeHandle = null   // sesi lama milik model sebelumnya
+        resumeHandle = null; resumed = false   // sesi lama milik model sebelumnya
         log(if (quotaErr) "Kuota model habis, pindah ke ${currentModel}…" else "Model Live tidak tersedia, mencoba ${currentModel}…")
         ready.set(false)
         ws = null
@@ -314,7 +328,8 @@ class LiveSession(
         lastActivity = System.currentTimeMillis()
         if (everReady) { if (recorder == null) startMic(); return }  // sambung ulang diam-diam
         everReady = true
-        log("✅ Live tersambung. Silakan bicara (bisa menyela kapan saja).")
+        log(if (resumed) "✅ Lanjut ngobrol (obrolan sebelumnya masih diingat)." else "✅ Live tersambung. Silakan bicara (bisa menyela kapan saja).")
+        startIdleWatch()
         startMic()
         when {
             firstCommand.isNotBlank() -> sendUserText(firstCommand)
@@ -326,7 +341,10 @@ class LiveSession(
         if (oa && !quiet) voiceFeed("", flush = true)
         if (quiet) modelText.clear()
         flushTranscripts("")
-        if (pendingQuiet) { pendingQuiet = false; quiet = true; log("🤫 Nexa diam. Panggil \"${prefs.assistantName}\" atau bilang \"lanjut\" untuk ngobrol lagi.") }
+        if (pendingQuiet) {
+            pendingQuiet = false
+            sleep("🤫 Nexa diam (tanpa kuota). Panggil \"${prefs.assistantName}\" untuk ngobrol lagi — obrolan tetap diingat.")
+        }
     }
 
     private suspend fun runTool(name: String, args: JSONObject): String = if (name == "quiet_mode") {
@@ -423,8 +441,16 @@ class LiveSession(
         LiveVoiceService.stop(context)
     }
 
+    /** Tutup sambungan Gemini (kuota berhenti) & serahkan mikrofon ke pendengar panggilan di HP. */
+    private fun sleep(message: String) {
+        if (!running.get()) return
+        log(message)
+        prefs.put("sleep_wake", true)   // LiveVoiceService menyalakan pendengar "Nexa" setelah Live berhenti
+        stopFromCallback()
+    }
+
     private fun setupMessage(): JSONObject {
-        Prompts.userName = prefs.str("user_name"); Prompts.language = prefs.str("assistant_lang")
+        Prompts.userName = prefs.str("user_name"); Prompts.language = prefs.str("assistant_lang"); Prompts.bibleVersion = prefs.str("bible_version"); Prompts.library = Library.knowledge(context)
         val system = Prompts.live(prefs.assistantName) + "\n\nAPLIKASI TERPASANG: " + tools.installedApps
         val setup = JSONObject()
             .put("model", "models/$currentModel")
@@ -435,9 +461,10 @@ class LiveSession(
                 .put("speechConfig", JSONObject().put("voiceConfig", JSONObject()
                     .put("prebuiltVoiceConfig", JSONObject().put("voiceName", prefs.liveVoice)))))
             .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
+            // Pencarian TIDAK memakai Google Search bawaan Live (tier gratis Gemini 3 tidak punya kuotanya).
+            // Live memanggil alat google_search → aplikasi yang mencarikan (2.5 Flash → Wikipedia/DuckDuckGo).
             .put("tools", JSONArray()
-                .put(JSONObject().put("functionDeclarations", Tools.declarations(forLive = true)))
-                .put(JSONObject().put("googleSearch", JSONObject())))
+                .put(JSONObject().put("functionDeclarations", Tools.declarations(forLive = true))))
             // Respons cepat: Nexa langsung menjawab begitu kamu berhenti bicara (jeda bisa diatur, bawaan 0,3 detik)
             .put("realtimeInputConfig", JSONObject().put("automaticActivityDetection", JSONObject()
                 .put("startOfSpeechSensitivity", "START_SENSITIVITY_HIGH")
@@ -511,7 +538,10 @@ class LiveSession(
         }
 
         msg.optJSONObject("sessionResumptionUpdate")?.let { u ->
-            if (u.optBoolean("resumable", true)) u.optString("newHandle").takeIf { it.isNotBlank() }?.let { resumeHandle = it }
+            if (u.optBoolean("resumable", true)) u.optString("newHandle").takeIf { it.isNotBlank() }?.let {
+                resumeHandle = it
+                prefs.put("live_resume", "$it|${System.currentTimeMillis()}|$currentModel")
+            }
         }
         // Server akan memutus sesi sebentar lagi → sambung ulang duluan, obrolan tetap nyambung.
         if (msg.has("goAway")) reconnect()
@@ -527,8 +557,8 @@ class LiveSession(
                 val quiet = System.currentTimeMillis() - lastActivity > idleMs &&
                     System.currentTimeMillis() - lastPlayMs > idleMs && playQueue.isEmpty()
                 if (quiet && running.get()) {
-                    log("Live ditutup otomatis (tidak ada percakapan).")
-                    stopFromCallback()
+                    sleep("💤 Nexa tidur otomatis (tidak ada obrolan ${idleMs / 60000} menit). " +
+                        "Panggil \"${prefs.assistantName}\" untuk lanjut — obrolan tetap diingat.")
                     break
                 }
             }

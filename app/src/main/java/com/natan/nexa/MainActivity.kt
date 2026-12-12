@@ -52,6 +52,29 @@ class MainActivity : AppCompatActivity() {
             emit(JSONObject().put("type", "dictation").put("text", text ?: ""))
         }
 
+    /** Pilih buku (PDF/TXT) untuk Pustaka pribadi. */
+    val bookPicker =
+        registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+            if (uris.isNullOrEmpty()) return@registerForActivityResult
+            Thread {
+                for ((n, uri) in uris.withIndex()) {
+                    val tag = if (uris.size > 1) " (${n + 1}/${uris.size})" else ""
+                    try {
+                        emit(JSONObject().put("type", "pustaka").put("data", JSONObject().put("state", "start").put("text", "Membaca buku$tag…")))
+                        val book = com.natan.nexa.agent.Library.importBook(this, uri) { p, total ->
+                            emit(JSONObject().put("type", "pustaka").put("data", JSONObject().put("state", "progress")
+                                .put("text", "Membaca buku$tag: halaman $p dari $total")))
+                        }
+                        emit(JSONObject().put("type", "pustaka").put("data", JSONObject().put("state", "done").put("book", book)
+                            .put("text", "Buku \"${book.getString("title")}\" selesai ditambahkan$tag")))
+                    } catch (e: Throwable) {
+                        emit(JSONObject().put("type", "pustaka").put("data", JSONObject().put("state", "error")
+                            .put("text", "Gagal menambah buku$tag: ${e.message?.take(160) ?: e.javaClass.simpleName}")))
+                    }
+                }
+            }.start()
+        }
+
     val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { emitStatus() }
 

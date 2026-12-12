@@ -65,6 +65,10 @@
     const v = e.target.value;
     save({ voice_spec: v, tts_voice: v.slice(7) }); toast(`Suara asisten: ${v.slice(7)} ✓`);
   });
+  $('[data-pref="live_idle_sec"]').addEventListener('change', (e) => {
+    save({ live_idle_sec: Number(e.target.value) });
+    toast('Tidur otomatis disimpan ✓' + (status.live ? ' — berlaku saat Live dinyalakan lagi' : ''));
+  });
   $('[data-pref="live_silence_ms"]').addEventListener('change', (e) => {
     save({ live_silence_ms: Number(e.target.value) });
     toast('Kecepatan jawab disimpan ✓' + (status.live ? ' — matikan & nyalakan Live lagi' : ''));
@@ -485,7 +489,7 @@
       notes: () => '[]', saveNotes: noop, tiktokConnect: () => 'OK: menyambung', tiktokDisconnect: noop, tiktokTest: noop, tiktokPause: noop, tiktokStats: () => '',
       openUrl: noop, previewVoice: noop, checkKeys: noop, sfxPreview: noop, sfxStop: noop, pasteText: () => '', setOnboarded: () => (st.onboarded = true),
       permStatus: () => '{"overlay":false,"mic":true,"runtime":false,"accessibility":false,"notifications":false,"battery":false,"sdk":34}',
-      deviceId: () => 'A1B2C3D4E5F6', liveStart: noop, premiumAllowed: () => true, isOwner: () => false, premiumCheck: () => '{"invalid":true}',
+      deviceId: () => 'A1B2C3D4E5F6', libraryList: () => '[{"id":"b1","title":"The Deception of Allah Volume 1","author":"Christian Prince","pages":878,"words":210000}]', libraryAdd: noop, libraryUpdate: noop, libraryRemove: noop, liveStart: noop, premiumAllowed: () => true, isOwner: () => false, premiumCheck: () => '{"invalid":true}',
       fb: (id, action) => setTimeout(() => window.NEXA.onEvent({ type: 'api', data: { id, ok: !!fbMock[action], status: 200, data: fbMock[action] || { error: 'pratinjau' } } }), 50) };
   }
 })();

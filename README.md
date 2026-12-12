@@ -272,3 +272,13 @@ Musik latar diputar pelan di bawah narasi. Subtitle ditanam ke video, 3–4 kata
 ```
 
 Wrapper Gradle di repo ini adalah wrapper resmi (`gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`, `gradle-wrapper.properties`) yang dibuat dengan perintah `gradle wrapper --gradle-version 8.14.3`. GitHub Actions memvalidasi checksum-nya lewat `gradle/actions/setup-gradle`.
+
+
+## v8.4 — Pustaka pribadi & nama-nama ilahi (IMB)
+- **Pustaka pribadi** (Pengaturan → Pustaka pribadi): pengguna menambah buku PDF/TXT miliknya dari HP. Teks diekstrak
+  di HP (pdfbox-android) dan disimpan hanya di penyimpanan internal aplikasi. Tidak ikut di APK, tidak diunggah.
+  Alat `pustaka_cari` / `pustaka_daftar` dipakai **hanya** bila pengguna bertanya tentang pandangan penulis/buku;
+  jawaban selalu disebut sebagai pendapat penulis + judul + halaman PDF. PDF hasil scan belum didukung (tanpa OCR).
+- **Elohim/YAHWEH untuk pengguna IMB**: dijelaskan mendalam dari bahasa Ibrani (tulisan, akar kata, nomor Strong,
+  pemakaian di ayat) tanpa memakai kata "Allah"; pandangan IMB disampaikan lebih dulu, sumber selalu disebut.
+- Termasuk semua isi v8.1–v8.3 (search connector, kitab suci, kamus SABDA/QuranEnc, rujukan agama).

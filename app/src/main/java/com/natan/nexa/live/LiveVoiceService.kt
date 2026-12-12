@@ -79,7 +79,11 @@ class LiveVoiceService : Service() {
         session?.stop()
         session = null
         onStateChange?.invoke(false)
-        if (Prefs(this).bool("wake_enabled")) WakeWordService.start(this)
+        // Setelah tidur otomatis / mode diam: dengarkan panggilan "Nexa" di HP (tanpa kuota)
+        val p = Prefs(this)
+        val sleepWake = p.bool("sleep_wake")
+        p.put("sleep_wake", false)
+        if (p.bool("wake_enabled") || sleepWake) WakeWordService.start(this)
         super.onDestroy()
     }
 }

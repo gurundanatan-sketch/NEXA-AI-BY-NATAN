@@ -131,6 +131,18 @@ class ToolExecutor(context: Context, private val log: (String) -> Unit) {
 
             // --- info & media ---
             "google_search" -> media.webSearch(a.getString("query"))
+            "alkitab" -> withContext(Dispatchers.IO) { Scripture.bible(a.getString("kitab"), a.optInt("pasal", 1),
+                a.optString("ayat"), a.optString("versi").ifBlank { prefs.str("bible_version") }) }
+            "quran" -> withContext(Dispatchers.IO) { Scripture.quran(a.getInt("surah"), a.optString("ayat"), a.optBoolean("tafsir")) }
+            "cari_ayat_quran" -> withContext(Dispatchers.IO) { try { Scripture.quranSearch(a.getString("kata")) } catch (e: Exception) { "GAGAL: pencarian ayat tidak tersedia (${e.message?.take(60)})" } }
+            "kamus_alkitab" -> withContext(Dispatchers.IO) { try { Scripture.bibleDictionary(a.getString("kata")) } catch (e: Exception) { "GAGAL: kamus Alkitab tidak bisa diakses sekarang." } }
+            "kamus_quran" -> withContext(Dispatchers.IO) { try { Scripture.quranNotes(a.getInt("surah"), a.getInt("ayat")) } catch (e: Exception) { "GAGAL: penjelasan ayat tidak bisa diakses sekarang." } }
+            "rujukan_agama" -> media.religiousReference(a.getString("pertanyaan"),
+                Scripture.trustedSites(a.optString("agama", "umum"), prefs.str("bible_version") == "imb"))
+            "pustaka_cari" -> withContext(Dispatchers.IO) { Library.search(app, a.getString("pertanyaan"),
+                a.optString("penulis"), a.optString("judul")) }
+            "pustaka_daftar" -> Library.describe(app)
+            "hadits" -> withContext(Dispatchers.IO) { try { Scripture.hadith(a.getString("kitab"), a.getInt("nomor")) } catch (e: Exception) { "GAGAL: hadits tidak bisa diambil sekarang. Jangan mengutip dari ingatan." } }
             "generate_image" -> { log("Membuat gambar…"); media.generateImage(a.getString("prompt"), true) }
 
             // --- percakapan ---

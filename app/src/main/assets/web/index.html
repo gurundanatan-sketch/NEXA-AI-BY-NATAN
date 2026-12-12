@@ -252,6 +252,7 @@
         <button data-cat="umum"><i>⚙️</i><span>Umum<small>Nama asisten, panggilan suara, sapaan otomatis</small></span></button>
         <button data-cat="suara"><i>🎙️</i><span>Pengaturan suara<small>30 suara Google Gemini untuk asisten & Live</small></span></button>
         <button data-cat="bahasa"><i>🌐</i><span>Bahasa<small>Bahasa yang dipakai Nexa saat bicara</small></span></button>
+        <button data-cat="pustaka"><i>📚</i><span>Pustaka pribadi<small>Buku PDF milikmu — dijelaskan Nexa bila ditanya</small></span></button>
         <button data-go="tiktok"><i>📺</i><span>TikTok LIVE<small>Kalimat ucapan, sound effect, cara baca</small></span></button>
         <button data-go="control"><i>🎛️</i><span>Pusat kendali<small>Volume, alarm, timer, aplikasi, catatan</small></span></button>
         <button data-cat="izin"><i>🛡️</i><span>Izin & sistem<small>Mikrofon, aksesibilitas, notifikasi, baterai, tampil di atas</small></span></button>
@@ -300,6 +301,16 @@
         </div>
       </div>
 
+      <div class="card" data-scat="pustaka">
+        <h3>📚 Pustaka pribadi</h3>
+        <p class="hint">Tambahkan buku PDF (atau TXT) milikmu dari HP. Teksnya dibaca dan disimpan <b>hanya di HP ini</b>, tidak diunggah dan tidak dibagikan.</p>
+        <p class="hint">Nexa hanya memakai buku ini bila kamu bertanya tentang <b>pandangan atau pendapat penulisnya</b>, mis. <i>"Menurut Christian Prince, apa …?"</i>. Jawabannya selalu disebut sebagai pendapat penulis, lengkap dengan judul dan halamannya.</p>
+        <p class="hint">PDF hasil scan (berupa gambar) belum bisa dibaca.</p>
+        <button class="btn sm" id="libAdd">➕ Tambah buku</button>
+        <p class="hint" id="libStatus" role="status" aria-live="polite"></p>
+        <div id="libList"></div>
+      </div>
+
       <div class="card glow" data-scat="tentang">
         <h3>ℹ️ Tentang NEXA AI BY NATAN</h3>
         <p class="hint">NEXA diciptakan oleh <b>Natanel Liaha</b> — dikenal sebagai <b>"Baginda Natan"</b>, seorang tunanetra — untuk membantu para tunanetra menavigasikan HP dan mengelola atau mengontrol HP, tablet, laptop, dan komputer dengan suara.</p>
@@ -344,8 +355,8 @@
           <ol class="steps">
             <li>Ketuk <b>orb</b> besar di Beranda atau tombol <b>🎙️ Live</b> di bawah layar.</li>
             <li>Bicara biasa. Kamu bisa <b>menyela</b> kapan saja saat Nexa bicara.</li>
-            <li>Bilang <b>"diem dulu"</b> agar Nexa diam sampai dipanggil lagi, atau <b>"matiin live"</b> untuk menutup.</li>
-            <li>Live tetap aktif walau lama diam, juga saat layar mati (lihat notifikasi NEXA).</li>
+            <li>Bilang <b>"diem dulu"</b>: Nexa diam & berhenti memakai kuota, lalu panggil <b>"Nexa"</b> untuk lanjut (obrolan tetap diingat). Bilang <b>"matiin live"</b> untuk menutup.</li>
+            <li>Hemat kuota: bila tidak ada obrolan 2 menit, Nexa tidur otomatis (bisa diatur di Pengaturan suara). Panggil "Nexa" untuk lanjut.</li>
           </ol>
         </details>
 
@@ -387,6 +398,28 @@
             <li>Atur volume, durasi maksimal, dan sound khusus untuk <b>hadiah besar</b>.</li>
             <li>Tekan <b>▶ Coba</b> pada kalimat untuk mencoba tanpa live. Tekan <b>⏸ Jeda baca</b> bila ingin hening sebentar.</li>
           </ol>
+        </details>
+
+        <details class="tpl"><summary><span>🕊️ Tanya agama, ayat & hadits</span></summary>
+          <ul class="steps">
+            <li>Tanya apa saja tentang ajaran agama — Nexa menjelaskan dengan hormat dan netral, dan menyebut bila ada perbedaan pendapat.</li>
+            <li>Ayat & hadits <b>selalu diambil dari sumber aslinya</b>, bukan dikarang AI: Alkitab (bawaan <b>IMB</b>), Al-Qur'an terjemahan <b>Kemenag RI</b> (+ tafsir), dan hadits 9 kitab imam.</li>
+            <li>Contoh: "Bacakan Yohanes 3 ayat 16", "versi TB dong", "QS Al-Baqarah ayat 183 beserta tafsirnya", "ayat tentang sabar", "hadits Bukhari nomor 1".</li>
+            <li><b>Arti kata & teologi</b> juga diambil dari sumber resmi: kamus & ensiklopedia Alkitab SABDA (termasuk leksikon Ibrani/Yunani), catatan kaki terjemahan resmi Al-Qur'an, serta tulisan lembaga agama, teolog & ulama tepercaya. Pengguna Alkitab IMB mendapat penjelasan pihak IMB lebih dulu.</li>
+            <li>Contoh: "Apa arti YAHWEH?", "Apa makna Elohim?", "Jelaskan arti takwa di QS Al-Baqarah ayat 2", "Apa itu Tritunggal menurut teolog?".</li>
+            <li>Dengan Alkitab IMB, Elohim dan YAHWEH dijelaskan mendalam dari bahasa Ibrani aslinya (tulisan, akar kata, nomor Strong, pemakaian di ayat) <b>tanpa memakai kata "Allah"</b>.</li>
+            <li>Ganti Alkitab bawaan di Pengaturan → Umum → <b>Alkitab bawaan</b>.</li>
+          </ul>
+        </details>
+        <details class="tpl"><summary><span>📚 Pustaka pribadi (buku PDF milikmu)</span></summary>
+          <ul class="steps">
+            <li>Buka Pengaturan → <b>Pustaka pribadi</b> → <b>Tambah buku</b>, lalu pilih file PDF dari HP (bisa beberapa sekaligus). Tunggu sampai terdengar "selesai ditambahkan"; buku 900 halaman butuh sekitar 1–3 menit.</li>
+            <li>Isi atau periksa nama <b>Penulis</b> tiap buku, lalu tekan Simpan.</li>
+            <li>Tanya: "Menurut Christian Prince, apa arti …?" atau "Apa kata buku The Deception of Allah tentang …?". Nexa menjawab sebagai <b>pendapat penulis</b> dan menyebut judul serta halamannya.</li>
+            <li>Cukup ditambahkan <b>sekali</b>: buku tetap tersimpan walau aplikasi diperbarui, dan Nexa selalu ingat buku apa saja yang kamu punya.</li>
+            <li>Buku tidak dipakai untuk pertanyaan biasa, hanya bila kamu menanyakan pandangan penulisnya. Semua tersimpan hanya di HP ini.</li>
+            <li>Kalau bukunya tidak ada di pustaka, Nexa mencari pandangan penulis itu di internet dan menyebut sumbernya.</li>
+          </ul>
         </details>
 
         <details class="tpl"><summary><span>🎚️ 8. Suara, bahasa & pengaturan</span></summary>
@@ -435,13 +468,25 @@
       </div>
 
       <div class="card" data-scat="umum">
-        <h3>🤖 Asisten</h3>      <div class="card" data-scat="umum">
         <h3>🤖 Asisten</h3>
+        <label class="f">Alkitab bawaan (saat Nexa membacakan ayat)</label>
+        <select data-pref="bible_version" aria-label="Versi Alkitab bawaan">
+          <option value="imb">Indonesian Modern Bible — IMB (YAKIN)</option>
+          <option value="tb">Terjemahan Baru — TB (LAI)</option>
+          <option value="ayt">Alkitab Yang Terbuka — AYT</option>
+          <option value="bis">Bahasa Indonesia Sehari-hari — BIS</option>
+          <option value="tsi">Terjemahan Sederhana Indonesia — TSI</option>
+          <option value="vmd">Versi Mudah Dibaca — VMD</option>
+          <option value="fayh">Firman Allah Yang Hidup — FAYH</option>
+          <option value="tl">Terjemahan Lama — TL</option>
+          <option value="kskk">Kitab Suci Komunitas Kristiani — KSKK</option>
+        </select>
+        <p class="hint">Ayat Alkitab, Al-Qur'an (terjemahan Kemenag), dan hadits selalu diambil dari sumber aslinya, bukan dikarang AI. Versi lain bisa diminta lewat suara, mis. "bacakan Yohanes 3:16 versi TB".</p>
         <label class="f">Nama asisten (dipakai untuk memanggil)</label><input type="text" data-pref="assistant_name">
         <label class="f">Variasi ucapan nama (pisahkan koma)</label><input type="text" data-pref="wake_words">
         <label class="f manual-voice" style="display:none">Suara Live</label>
         <select data-pref="live_voice" class="manual-voice" style="display:none"><option value="Kore">Kore — Perempuan · tegas</option><option value="Aoede">Aoede — Perempuan · ringan</option><option value="Leda">Leda — Perempuan · muda</option><option value="Zephyr">Zephyr — Perempuan · cerah</option><option value="Callirrhoe">Callirrhoe — Perempuan · santai</option><option value="Autonoe">Autonoe — Perempuan · cerah</option><option value="Despina">Despina — Perempuan · halus</option><option value="Erinome">Erinome — Perempuan · jernih</option><option value="Laomedeia">Laomedeia — Perempuan · ceria</option><option value="Achernar">Achernar — Perempuan · lembut</option><option value="Gacrux">Gacrux — Perempuan · dewasa</option><option value="Pulcherrima">Pulcherrima — Perempuan · lugas</option><option value="Vindemiatrix">Vindemiatrix — Perempuan · lembut</option><option value="Sulafat">Sulafat — Perempuan · hangat</option><option value="Puck">Puck — Laki-laki · ceria</option><option value="Charon">Charon — Laki-laki · informatif</option><option value="Fenrir">Fenrir — Laki-laki · bersemangat</option><option value="Orus">Orus — Laki-laki · tegas</option><option value="Enceladus">Enceladus — Laki-laki · berbisik</option><option value="Iapetus">Iapetus — Laki-laki · jernih</option><option value="Umbriel">Umbriel — Laki-laki · santai</option><option value="Algieba">Algieba — Laki-laki · halus</option><option value="Algenib">Algenib — Laki-laki · serak</option><option value="Rasalgethi">Rasalgethi — Laki-laki · informatif</option><option value="Alnilam">Alnilam — Laki-laki · mantap</option><option value="Schedar">Schedar — Laki-laki · datar</option><option value="Achird">Achird — Laki-laki · ramah</option><option value="Zubenelgenubi">Zubenelgenubi — Laki-laki · kasual</option><option value="Sadachbia">Sadachbia — Laki-laki · hidup</option><option value="Sadaltager">Sadaltager — Laki-laki · berwawasan</option></select>
-        <p class="hint">Live selalu aktif walau lama diam — hanya mati bila kamu menyuruh (mis. "matiin live"). Bilang "diem dulu" agar Nexa diam sampai dipanggil lagi.</p>
+        <p class="hint">Hemat kuota: Live tidur otomatis bila tidak ada obrolan (atur di Pengaturan suara). Bilang "diem dulu" agar Nexa diam tanpa memakai kuota; panggil namanya untuk lanjut.</p>
         <div class="switch mt"><div class="t">Boleh menyela Nexa<small>Matikan bila Nexa memotong suaranya sendiri</small></div>
           <label class="toggle"><input type="checkbox" data-pref="live_barge_in"><span></span></label></div>
         <div class="switch"><div class="t">Bisukan bunyi bip pendengar<small>Saat mode panggil-suara aktif</small></div>
@@ -452,6 +497,14 @@
         <h3>🎙️ Suara Google Gemini</h3>
         <label class="f">Suara asisten (perintah & jawaban)</label>
         <select data-pref="voice_spec" id="gVoice"><optgroup label="Google Gemini"><option value="gemini:Kore">Kore — Perempuan · tegas</option><option value="gemini:Aoede">Aoede — Perempuan · ringan</option><option value="gemini:Leda">Leda — Perempuan · muda</option><option value="gemini:Zephyr">Zephyr — Perempuan · cerah</option><option value="gemini:Callirrhoe">Callirrhoe — Perempuan · santai</option><option value="gemini:Autonoe">Autonoe — Perempuan · cerah</option><option value="gemini:Despina">Despina — Perempuan · halus</option><option value="gemini:Erinome">Erinome — Perempuan · jernih</option><option value="gemini:Laomedeia">Laomedeia — Perempuan · ceria</option><option value="gemini:Achernar">Achernar — Perempuan · lembut</option><option value="gemini:Gacrux">Gacrux — Perempuan · dewasa</option><option value="gemini:Pulcherrima">Pulcherrima — Perempuan · lugas</option><option value="gemini:Vindemiatrix">Vindemiatrix — Perempuan · lembut</option><option value="gemini:Sulafat">Sulafat — Perempuan · hangat</option><option value="gemini:Puck">Puck — Laki-laki · ceria</option><option value="gemini:Charon">Charon — Laki-laki · informatif</option><option value="gemini:Fenrir">Fenrir — Laki-laki · bersemangat</option><option value="gemini:Orus">Orus — Laki-laki · tegas</option><option value="gemini:Enceladus">Enceladus — Laki-laki · berbisik</option><option value="gemini:Iapetus">Iapetus — Laki-laki · jernih</option><option value="gemini:Umbriel">Umbriel — Laki-laki · santai</option><option value="gemini:Algieba">Algieba — Laki-laki · halus</option><option value="gemini:Algenib">Algenib — Laki-laki · serak</option><option value="gemini:Rasalgethi">Rasalgethi — Laki-laki · informatif</option><option value="gemini:Alnilam">Alnilam — Laki-laki · mantap</option><option value="gemini:Schedar">Schedar — Laki-laki · datar</option><option value="gemini:Achird">Achird — Laki-laki · ramah</option><option value="gemini:Zubenelgenubi">Zubenelgenubi — Laki-laki · kasual</option><option value="gemini:Sadachbia">Sadachbia — Laki-laki · hidup</option><option value="gemini:Sadaltager">Sadaltager — Laki-laki · berwawasan</option></optgroup></select>
+        <label class="f">Tidur otomatis (hemat kuota) bila tidak ada obrolan</label>
+        <select data-pref="live_idle_sec" aria-label="Tidur otomatis">
+          <option value="60">Setelah 1 menit</option>
+          <option value="120">Setelah 2 menit (bawaan)</option>
+          <option value="300">Setelah 5 menit (cocok untuk diskusi panjang)</option>
+          <option value="0">Tidak pernah (boros kuota)</option>
+        </select>
+        <p class="hint">Saat tidur, sambungan ke Gemini diputus (kuota berhenti). Panggil "Nexa" untuk lanjut — obrolan sebelumnya tetap diingat (±1 jam).</p>
         <label class="f">Kecepatan jawab Live (jeda setelah kamu selesai bicara)</label>
         <select data-pref="live_silence_ms" aria-label="Kecepatan jawab Live">
           <option value="200">⚡ Kilat — 0,2 detik (bisa memotong bila kamu berhenti sejenak)</option>
@@ -656,5 +709,6 @@
 <div class="toast" id="toast"></div>
 <script src="js/app.js"></script>
 <script src="js/account.js"></script>
+<script src="js/pustaka.js"></script>
 </body>
 </html>

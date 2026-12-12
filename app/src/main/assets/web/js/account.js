@@ -364,7 +364,7 @@
 
   // ------------------------------------------------------------------ pengaturan berkategori
   const CAT_TITLE = { umum: 'Umum', suara: 'Pengaturan suara', bahasa: 'Bahasa', terbatas: 'Izin setelan terbatas',
-    izin: 'Izin & sistem', kunci: 'Kunci API Gemini', tentang: 'Tentang NEXA & Tutorial' };
+    izin: 'Izin & sistem', pustaka: 'Pustaka pribadi', kunci: 'Kunci API Gemini', tentang: 'Tentang NEXA & Tutorial' };
   function showCat(cat) {
     $('#setMenu').style.display = cat ? 'none' : '';
     $('#setBack').style.display = cat ? '' : 'none';
@@ -373,8 +373,9 @@
       const show = el.dataset.scat === cat && !el.classList.contains('manual-voice');
       el.style.display = show ? '' : 'none';
     });
-    $('#saveSettings').style.display = cat && !['terbatas', 'tentang', 'kunci', 'izin'].includes(cat) ? '' : 'none';
+    $('#saveSettings').style.display = cat && !['terbatas', 'tentang', 'kunci', 'izin', 'pustaka'].includes(cat) ? '' : 'none';
     if (cat === 'izin') renderPerms();
+    if (cat === 'pustaka' && window.NEXA_LIB) window.NEXA_LIB();
     if (cat === 'kunci') $('#keysResult').innerHTML = '';
     $('#main').scrollTop = 0;
   }

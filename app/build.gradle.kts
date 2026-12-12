@@ -68,6 +68,9 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    packaging {
+        resources { excludes += setOf("META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*") }
+    }
     lint {
         abortOnError = false
         checkReleaseBuilds = false
@@ -86,4 +89,6 @@ dependencies {
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    // Pustaka pribadi: membaca teks PDF milik pengguna di HP
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 }

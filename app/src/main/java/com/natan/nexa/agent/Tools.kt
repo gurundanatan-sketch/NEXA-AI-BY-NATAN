@@ -77,6 +77,38 @@ object Tools {
         // --- info & media ---
         .put(fn("google_search", "Cari informasi terkini/valid di Google.",
             JSONObject().put("query", str("Kata kunci pencarian")), listOf("query")))
+        // --- kitab suci (ayat diambil dari sumber asli, JANGAN dikutip dari ingatan) ---
+        .put(fn("alkitab", "Ambil teks ayat Alkitab dari sumber resmi. Wajib dipakai sebelum mengutip/membacakan ayat Alkitab.",
+            JSONObject().put("kitab", str("Nama kitab bahasa Indonesia, mis. Yohanes, Mazmur, 1 Korintus"))
+                .put("pasal", int("Nomor pasal"))
+                .put("ayat", str("Ayat, mis. 16 atau 1-5; kosong = seluruh pasal"))
+                .put("versi", choice("Terjemahan; kosongkan untuk versi pilihan pengguna", "imb", "tb", "ayt", "bis", "tsi", "vmd", "fayh", "tl", "kskk")),
+            listOf("kitab", "pasal")))
+        .put(fn("quran", "Ambil ayat Al-Qur'an (Arab + terjemahan Kemenag RI, opsional tafsir). Wajib dipakai sebelum mengutip ayat Al-Qur'an.",
+            JSONObject().put("surah", int("Nomor surah 1-114, mis. Al-Baqarah = 2"))
+                .put("ayat", str("Ayat, mis. 183 atau 1-7"))
+                .put("tafsir", bool("Sertakan tafsir ringkas Kemenag")),
+            listOf("surah")))
+        .put(fn("cari_ayat_quran", "Cari ayat Al-Qur'an berdasarkan kata/tema dalam terjemahan Kemenag (bila nomor ayat belum diketahui).",
+            JSONObject().put("kata", str("Kata kunci bahasa Indonesia, mis. puasa, sabar")), listOf("kata")))
+        .put(fn("kamus_alkitab", "Arti kata/istilah/nama dalam Alkitab dari kamus & ensiklopedia Alkitab resmi SABDA (termasuk leksikon Strong Ibrani/Yunani & KBBI). Pakai untuk 'apa arti YAHWEH/Elohim/kasih karunia'.",
+            JSONObject().put("kata", str("Kata/istilah, mis. YAHWEH, Elohim, Mesias")), listOf("kata")))
+        .put(fn("kamus_quran", "Penjelasan kata/istilah dalam satu ayat Al-Qur'an dari catatan kaki terjemahan resmi Indonesia (Kemenag & Kompleks Raja Fahd).",
+            JSONObject().put("surah", int("Nomor surah 1-114")).put("ayat", int("Nomor ayat")), listOf("surah", "ayat")))
+        .put(fn("rujukan_agama", "Penjelasan teologi, makna, istilah, atau syarah hadits dari SUMBER RESMI/teolog/ulama/buku tepercaya (situs lembaga agama resmi). Untuk Kristen dengan Alkitab IMB, sumber IMB (myimb.id) diutamakan.",
+            JSONObject().put("pertanyaan", str("Pertanyaan lengkap"))
+                .put("agama", choice("Agama terkait", "kristen", "katolik", "islam", "hindu", "buddha", "konghucu", "umum")),
+            listOf("pertanyaan", "agama")))
+        .put(fn("pustaka_cari", "Cari isi buku di PUSTAKA PRIBADI pengguna (buku yang ia tambahkan sendiri). HANYA dipakai bila pengguna bertanya tentang pandangan/pendapat/isi tulisan seorang penulis atau buku tertentu, mis. 'menurut Christian Prince apa …', 'apa kata buku X tentang …'. Jangan dipakai untuk pertanyaan agama biasa.",
+            JSONObject().put("pertanyaan", str("Topik yang dicari, pakai kata kunci yang mungkin muncul di buku"))
+                .put("penulis", str("Nama penulis bila disebut, mis. Christian Prince"))
+                .put("judul", str("Sebagian judul buku bila disebut")),
+            listOf("pertanyaan")))
+        .put(fn("pustaka_daftar", "Daftar buku di pustaka pribadi pengguna (judul, penulis, jumlah halaman)."))
+        .put(fn("hadits", "Ambil teks hadits (terjemahan Indonesia) dari 9 kitab imam berdasarkan kitab & nomor. Bila nomor belum tahu, cari dulu dengan google_search.",
+            JSONObject().put("kitab", choice("Kitab hadits", "bukhari", "muslim", "abu-daud", "tirmidzi", "nasai", "ibnu-majah", "ahmad", "malik", "darimi"))
+                .put("nomor", int("Nomor hadits")),
+            listOf("kitab", "nomor")))
         .put(fn("generate_image", "Buat gambar dari deskripsi dan simpan ke Galeri.",
             JSONObject().put("prompt", str("Deskripsi gambar yang detail")), listOf("prompt")))
         // --- jam, catatan, perangkat ---

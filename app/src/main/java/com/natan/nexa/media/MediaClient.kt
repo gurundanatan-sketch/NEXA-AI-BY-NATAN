@@ -54,24 +54,106 @@ class MediaClient(
     }
 
     // ------------------------------------------------------------------ SEARCH
+    /**
+     * Pencarian ala "konektor": Live memanggil alat google_search, aplikasi yang mencarikan.
+     * Jenjang otomatis: 1) Gemini 2.5 Flash + Google Search (kunci pengguna, tier gratis)
+     *                   2) Gemini 2.5 Flash-Lite + Google Search
+     *                   3) DuckDuckGo + Wikipedia (gratis, tanpa kunci)
+     */
     suspend fun webSearch(query: String): String = withContext(Dispatchers.IO) {
+        for (model in listOf("gemini-2.5-flash", "gemini-2.5-flash-lite")) {
+            try {
+                val r = groundedSearch(model, query)
+                if (r.isNotBlank()) return@withContext r
+            } catch (_: Exception) { /* kuota habis / gagal → jenjang berikutnya */ }
+        }
+        val free = listOf(
+            try { duckDuckGo(query) } catch (_: Exception) { "" },
+            try { wikipedia(query) } catch (_: Exception) { "" },
+        ).filter { it.isNotBlank() }
+        if (free.isEmpty()) "GAGAL: pencarian sedang tidak tersedia. Jawab dari pengetahuanmu dan bilang mungkin belum terbaru."
+        else free.joinToString("\n") + "\n(Catatan: hasil dari sumber cadangan; untuk berita sangat baru mungkin belum lengkap.)"
+    }
+
+    private fun groundedSearch(model: String, query: String): String {
         val body = JSONObject()
             .put("contents", JSONArray().put(JSONObject().put("role", "user")
                 .put("parts", JSONArray().put(JSONObject().put("text",
-                    "Jawab singkat dan akurat dalam bahasa Indonesia berdasarkan hasil pencarian: $query")))))
+                    "Cari dan jawab singkat, akurat, dalam bahasa Indonesia (maks. 5 kalimat): $query")))))
             .put("tools", JSONArray().put(JSONObject().put("googleSearch", JSONObject())))
-        val resp = JSONObject(String(http("$API/models/$textModel:generateContent", body,
-            mapOf("x-goog-api-key" to apiKey))))
-        val cand = resp.optJSONArray("candidates")?.optJSONObject(0) ?: return@withContext "GAGAL: tidak ada hasil"
+        val resp = JSONObject(String(http("$API/models/$model:generateContent", body, mapOf("x-goog-api-key" to apiKey))))
+        val cand = resp.optJSONArray("candidates")?.optJSONObject(0) ?: return ""
         val parts = cand.optJSONObject("content")?.optJSONArray("parts")
         val answer = (0 until (parts?.length() ?: 0)).joinToString(" ") {
             parts!!.optJSONObject(it)?.optString("text", "") ?: ""
         }.trim()
+        if (answer.isBlank()) return ""
         val chunks = cand.optJSONObject("groundingMetadata")?.optJSONArray("groundingChunks")
         val sources = (0 until (chunks?.length() ?: 0)).mapNotNull {
-            chunks!!.optJSONObject(it)?.optJSONObject("web")?.optString("title")
+            chunks!!.optJSONObject(it)?.optJSONObject("web")?.optString("title")?.takeIf { t -> t.isNotBlank() }
         }.distinct().take(4)
-        if (sources.isEmpty()) answer else "$answer\nSumber: ${sources.joinToString(", ")}"
+        return if (sources.isEmpty()) answer else "$answer\nSumber: ${sources.joinToString(", ")}"
+    }
+
+    /**
+     * Rujukan teologi & arti istilah dari sumber resmi/terpercaya saja (teolog, lembaga agama, kamus resmi).
+     * Memakai Gemini 2.5 Flash + Google Search, lalu sumber disaring ke daftar situs tepercaya.
+     */
+    suspend fun religiousReference(question: String, sites: List<String>): String = withContext(Dispatchers.IO) {
+        val siteHint = sites.joinToString(" OR ") { "site:$it" }
+        val prompt = "Jawab dalam bahasa Indonesia, ringkas tapi lengkap (maks. 8 kalimat), berdasarkan SUMBER RESMI dan " +
+            "TEPERCAYA saja (lembaga agama resmi, kamus/ensiklopedia Alkitab atau Al-Qur'an, buku & tulisan teolog/ulama " +
+            "yang diakui). Utamakan situs berikut sesuai urutan: ${sites.joinToString(", ")}. Sebut nama tokoh/teolog/" +
+            "ulama/buku yang dikutip bila ada, dan sebutkan bila ada perbedaan pandangan. Jangan mengarang. " +
+            "Pertanyaan: $question\nPetunjuk pencarian: $question ($siteHint)"
+        for (model in listOf("gemini-2.5-flash", "gemini-2.5-flash-lite")) {
+            try {
+                val body = JSONObject()
+                    .put("contents", JSONArray().put(JSONObject().put("role", "user")
+                        .put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
+                    .put("tools", JSONArray().put(JSONObject().put("googleSearch", JSONObject())))
+                val resp = JSONObject(String(http("$API/models/$model:generateContent", body, mapOf("x-goog-api-key" to apiKey))))
+                val cand = resp.optJSONArray("candidates")?.optJSONObject(0) ?: continue
+                val parts = cand.optJSONObject("content")?.optJSONArray("parts")
+                val answer = (0 until (parts?.length() ?: 0)).joinToString(" ") { parts!!.optJSONObject(it)?.optString("text", "") ?: "" }.trim()
+                if (answer.isBlank()) continue
+                val chunks = cand.optJSONObject("groundingMetadata")?.optJSONArray("groundingChunks")
+                val all = (0 until (chunks?.length() ?: 0)).mapNotNull { chunks!!.optJSONObject(it)?.optJSONObject("web") }
+                    .map { it.optString("title") }.filter { it.isNotBlank() }.distinct()
+                val trusted = all.filter { t -> sites.any { site -> t.contains(site.removePrefix("www."), true) } }
+                val src = (trusted.ifEmpty { all }).take(5)
+                return@withContext answer + (if (src.isNotEmpty()) "\nSumber: ${src.joinToString(", ")}" else "") +
+                    (if (trusted.isEmpty() && all.isNotEmpty()) "\n(Catatan: sumber di atas bukan dari daftar situs resmi — sampaikan dengan hati-hati.)" else "")
+            } catch (_: Exception) { }
+        }
+        "GAGAL: rujukan belum bisa diambil (kuota/jaringan). Jelaskan secara umum dan katakan jujur bahwa belum dicek ke sumber resmi."
+    }
+
+    private fun enc(q: String) = java.net.URLEncoder.encode(q.trim(), "UTF-8")
+    private val UA = mapOf("User-Agent" to "NEXA-AI/8 (Android; asisten tunanetra)")
+
+    /** DuckDuckGo Instant Answer (gratis, tanpa kunci). */
+    private fun duckDuckGo(q: String): String {
+        val j = JSONObject(String(httpGet("https://api.duckduckgo.com/?q=${enc(q)}&format=json&no_html=1&skip_disambig=1&kl=id-id", UA)))
+        val text = j.optString("AbstractText").ifBlank { j.optString("Answer") }.ifBlank {
+            j.optJSONArray("RelatedTopics")?.optJSONObject(0)?.optString("Text").orEmpty()
+        }.trim()
+        if (text.isBlank()) return ""
+        val src = j.optString("AbstractSource").ifBlank { "DuckDuckGo" }
+        return "${text.take(700)}\nSumber: $src"
+    }
+
+    /** Wikipedia bahasa Indonesia (cadangan bahasa Inggris), gratis tanpa kunci. */
+    private fun wikipedia(q: String): String {
+        for (lang in listOf("id", "en")) {
+            val s = JSONObject(String(httpGet("https://$lang.wikipedia.org/w/api.php?action=query&list=search&srlimit=1&format=json&srsearch=${enc(q)}", UA)))
+            val title = s.optJSONObject("query")?.optJSONArray("search")?.optJSONObject(0)?.optString("title").orEmpty()
+            if (title.isBlank()) continue
+            val sum = JSONObject(String(httpGet("https://$lang.wikipedia.org/api/rest_v1/page/summary/${enc(title).replace("+", "%20")}", UA)))
+            val text = sum.optString("extract").trim()
+            if (text.isNotBlank()) return "${text.take(900)}\nSumber: Wikipedia ($title)"
+        }
+        return ""
     }
 
     // ------------------------------------------------------------------ IMAGE
