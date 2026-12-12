@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
+import kotlin.math.abs
 import com.natan.nexa.Prefs
 import com.natan.nexa.agent.Prompts
 import com.natan.nexa.agent.ToolExecutor
@@ -199,7 +200,9 @@ class LiveSession(
         track = null
         setupAudioRoute(false)
         scope.cancel()
-        log("Mode Live berhenti.")
+        val why = LiveVoiceService.stopReason.ifBlank { "dihentikan Android / alasan tidak tercatat" }
+        LiveVoiceService.stopReason = ""
+        log("Mode Live berhenti — $why.")
     }
 
     /** Kirim teks ketikan pengguna ke percakapan Live. */
@@ -441,7 +444,7 @@ class LiveSession(
     }
 
     private fun stopFromCallback() {
-        LiveVoiceService.stop(context)
+        LiveVoiceService.stop(context, "koneksi Live terputus / error (lihat pesan di atas)")
     }
 
     /** Tutup sambungan Gemini (kuota berhenti) & serahkan mikrofon ke pendengar panggilan di HP. */
@@ -449,6 +452,7 @@ class LiveSession(
         if (!running.get()) return
         log(message)
         prefs.put("sleep_wake", true)   // LiveVoiceService menyalakan pendengar "Nexa" setelah Live berhenti
+        LiveVoiceService.stopReason = "mode diam / tidur"
         stopFromCallback()
     }
 
@@ -608,12 +612,14 @@ class LiveSession(
             ns = NoiseSuppressor.create(rec.audioSessionId)?.also { it.setEnabled(true) }
         recorder = rec
         rec.startRecording()
+        diagMic(rec)
 
         Thread {
             val buf = ByteArray(chunkBytes)
             while (running.get() && recorder === rec) {
                 val n = rec.read(buf, 0, buf.size)
                 if (n <= 0) continue
+                if (diagUntil > 0) diagLevel(buf, n)
                 // Mode tanpa barge-in: bisukan mic selama Nexa bicara
                 val speaking = System.currentTimeMillis() - lastPlayMs < 400
                 if (!prefs.liveBargeIn && speaking) continue
@@ -622,6 +628,43 @@ class LiveSession(
                     JSONObject().put("data", b64).put("mimeType", "audio/pcm;rate=$rate"))))
             }
         }.apply { name = "nexa-mic"; start() }
+    }
+
+    // ------------------------------------------------------------------ DIAGNOSA MIC
+    @Volatile private var diagUntil = 0L
+    @Volatile private var diagPeak = 0
+    @Volatile private var diagLoud = 0L
+
+    /** Catat mic yang dipakai + apakah ada suara masuk (Pengaturan → Umum → Catatan diagnosa). */
+    private fun diagMic(rec: AudioRecord) {
+        if (!prefs.bool("diag_log")) return
+        diagPeak = 0; diagLoud = 0; diagUntil = System.currentTimeMillis() + 10_000
+        Handler(Looper.getMainLooper()).postDelayed({
+            val d = rec.routedDevice
+            val name = d?.let { "${it.productName} (${devType(it.type)})" } ?: "tidak diketahui"
+            log("🩺 Mic Live: $name")
+        }, 1200)
+    }
+
+    private fun diagLevel(buf: ByteArray, n: Int) {
+        var peak = 0
+        var i = 0
+        while (i + 1 < n) { val v = abs((buf[i].toInt() and 0xff) or (buf[i + 1].toInt() shl 8)); if (v > peak) peak = v; i += 2 }
+        if (peak > diagPeak) diagPeak = peak
+        if (peak > 1500) diagLoud = System.currentTimeMillis()
+        if (System.currentTimeMillis() > diagUntil) {
+            diagUntil = 0
+            log(if (diagPeak < 300) "🩺 ⚠️ Mic Live SUNYI 10 detik pertama (puncak $diagPeak). Suara tidak masuk — cek mic soundcard/headset atau aplikasi lain yang memakai mic."
+                else "🩺 Mic Live menerima suara (puncak $diagPeak dari 32767).")
+        }
+    }
+
+    private fun devType(t: Int) = when (t) {
+        AudioDeviceInfo.TYPE_BUILTIN_MIC -> "mic HP"
+        AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_ACCESSORY -> "USB"
+        AudioDeviceInfo.TYPE_WIRED_HEADSET -> "headset kabel"
+        AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "Bluetooth"
+        else -> if (Build.VERSION.SDK_INT >= 31 && t == AudioDeviceInfo.TYPE_BLE_HEADSET) "Bluetooth LE" else "tipe $t"
     }
 
     private fun startPlayer() {

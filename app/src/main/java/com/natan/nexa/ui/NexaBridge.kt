@@ -304,7 +304,7 @@ class NexaBridge(private val act: MainActivity) {
     // ------------------------------------------------------------------ asisten
     @JavascriptInterface fun toggleLive() = act.runOnUiThread {
         if (!LiveVoiceService.isActive && !has(Manifest.permission.RECORD_AUDIO)) { requestPermissions(); return@runOnUiThread }
-        LiveVoiceService.toggle(act)
+        LiveVoiceService.toggle(act, "tombol Live di aplikasi")
     }
 
     @JavascriptInterface fun setWake(on: Boolean) = act.runOnUiThread {

@@ -107,6 +107,7 @@ class Prefs(context: Context) {
             "tt_overlay_pos" to "kiri_bawah",    // kiri_bawah | kanan_bawah | kiri_atas | kanan_atas
             "tt_guest_quiet" to true,            // ada tamu naik → Nexa diam otomatis, bangun hanya saat dipanggil
             "tt_guest_requiet_sec" to 20,        // setelah dipanggil saat ada tamu: diam lagi bila tidak ada obrolan
+            "diag_log" to true,                  // catatan diagnosa (mic, pendengar "Nexa", alasan Live berhenti)
             "director_on" to false,              // sutradara AI
             "director_framing" to true,          // panduan posisi kamera kamu
             "director_guest_cam" to true,        // beri tahu tamu buka / tidak buka kamera

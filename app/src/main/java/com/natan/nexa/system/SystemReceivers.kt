@@ -39,7 +39,7 @@ class NexaTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        LiveVoiceService.toggle(applicationContext)
+        LiveVoiceService.toggle(applicationContext, "tombol Nexa di panel cepat")
         qsTile?.state = if (LiveVoiceService.isActive) Tile.STATE_INACTIVE else Tile.STATE_ACTIVE
         qsTile?.updateTile()
     }

@@ -42,6 +42,8 @@ class WakeWordService : Service() {
                 ContextCompat.startForegroundService(context, Intent(context, WakeWordService::class.java))
             } catch (e: Exception) {
                 // Android 12+ melarang memulai layanan mikrofon dari latar belakang tertentu
+                AgentRunner.log("🩺 ⚠️ Pendengar \"Nexa\" GAGAL menyala dari latar belakang (batasan Android: ${e.javaClass.simpleName}). " +
+                    "Ketuk notifikasi Nexa atau buka aplikasi sekali.")
                 Notifications.info(context, "NEXA siap dipanggil", "Ketuk untuk mengaktifkan pendengar \"Nexa\"")
             }
         }
@@ -69,6 +71,11 @@ class WakeWordService : Service() {
         isRunning = true
         stopped = false
         if (recognizer == null) main.post { startListening() }
+        if (prefs.bool("diag_log")) {
+            AgentRunner.log("🩺 Pendengar \"${prefs.assistantName}\" menyala (pengenal suara " +
+                (if (Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) "Google di HP" else "Google") + ").")
+            diagStart = System.currentTimeMillis(); diagMaxRms = -100f; diagWarned = false
+        }
         return START_STICKY
     }
 
@@ -208,7 +215,15 @@ class WakeWordService : Service() {
     private val listener = object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) {}
         override fun onBeginningOfSpeech() {}
-        override fun onRmsChanged(rmsdB: Float) {}
+        override fun onRmsChanged(rmsdB: Float) {
+            if (rmsdB > diagMaxRms) diagMaxRms = rmsdB
+            if (!diagWarned && diagStart > 0 && System.currentTimeMillis() - diagStart > 30_000) {
+                diagWarned = true
+                if (diagMaxRms < 1f) AgentRunner.log("🩺 ⚠️ Pendengar \"Nexa\" tidak menangkap suara apa pun selama 30 detik. " +
+                    "Mic yang dipakai pengenal suara Google mungkin mic HP, bukan mic headset/soundcard, atau mic sedang dipakai aplikasi lain.")
+                else AgentRunner.log("🩺 Pendengar \"Nexa\" menangkap suara (level ${"%.1f".format(diagMaxRms)} dB).")
+            }
+        }
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onEndOfSpeech() {}
         override fun onEvent(eventType: Int, params: Bundle?) {}
@@ -220,6 +235,10 @@ class WakeWordService : Service() {
             errorStreak = 0
             val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: emptyList()
             val cmd = match(list)
+            if (cmd == null && prefs.bool("diag_log") && list.isNotEmpty()) {
+                val heard = list.first().take(60)
+                if (heard != lastHeard) { lastHeard = heard; AgentRunner.log("🩺 👂 Terdengar: \"$heard\" (bukan panggilan)") }
+            }
             if (cmd != null) onWake(cmd) else restart(250)
         }
 
@@ -230,11 +249,33 @@ class WakeWordService : Service() {
                 }
                 SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> restart(200)
                 else -> {
+                    if (prefs.bool("diag_log") && System.currentTimeMillis() - lastErrLog > 60_000) {
+                        lastErrLog = System.currentTimeMillis()
+                        AgentRunner.log("🩺 Pendengar \"Nexa\" error: ${errName(error)}")
+                    }
                     errorStreak++
                     restart((1000L * errorStreak).coerceAtMost(15_000))
                 }
             }
         }
+    }
+
+    // ------------------------------------------------------------------ diagnosa
+    @Volatile private var diagStart = 0L
+    @Volatile private var diagMaxRms = -100f
+    @Volatile private var diagWarned = false
+    private var lastHeard = ""
+    private var lastErrLog = 0L
+
+    private fun errName(e: Int) = when (e) {
+        SpeechRecognizer.ERROR_AUDIO -> "mic tidak bisa dipakai (ERROR_AUDIO) — mungkin dipakai aplikasi lain"
+        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "jaringan"
+        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "pengenal suara sedang sibuk dipakai aplikasi lain"
+        SpeechRecognizer.ERROR_CLIENT -> "client"
+        SpeechRecognizer.ERROR_SERVER -> "server Google"
+        12 -> "bahasa Indonesia tidak didukung pengenal di HP"
+        13 -> "paket bahasa Indonesia offline belum diunduh"
+        else -> "kode $e"
     }
 
     /** Bisukan bunyi "bip" pengenal suara (stream sistem) selama mendengarkan. */

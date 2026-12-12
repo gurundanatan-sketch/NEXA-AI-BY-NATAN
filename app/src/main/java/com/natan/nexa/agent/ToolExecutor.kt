@@ -161,7 +161,7 @@ class ToolExecutor(context: Context, private val log: (String) -> Unit) {
 
             // --- percakapan ---
             "end_conversation" -> {
-                background.launch { delay(2500); LiveVoiceService.stop(app) }
+                background.launch { delay(2500); LiveVoiceService.stop(app, "Nexa menutup obrolan karena mengira kamu memintanya") }
                 "OK: percakapan akan ditutup. Ucapkan salam penutup singkat."
             }
 

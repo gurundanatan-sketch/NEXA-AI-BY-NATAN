@@ -31,6 +31,9 @@ class LiveVoiceService : Service() {
 
         val isActive: Boolean get() = session != null
 
+        /** Alasan Live dihentikan (dicatat di Aktivitas untuk diagnosa). */
+        @Volatile var stopReason = ""
+
         /** Dipanggil saat Live mulai/berhenti (untuk UI & tile). */
         var onStateChange: ((Boolean) -> Unit)? = null
 
@@ -43,17 +46,18 @@ class LiveVoiceService : Service() {
                     .putExtra(EXTRA_GREET, greet).putExtra(EXTRA_COMMAND, command))
         }
 
-        fun stop(context: Context) {
+        fun stop(context: Context, reason: String = "") {
+            if (isActive && reason.isNotBlank() && stopReason.isBlank()) stopReason = reason
             context.stopService(Intent(context, LiveVoiceService::class.java))
         }
 
-        fun toggle(context: Context) = if (isActive) stop(context) else start(context)
+        fun toggle(context: Context, reason: String = "tombol Live") = if (isActive) stop(context, reason) else start(context)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) { stopSelf(); return START_NOT_STICKY }
+        if (intent?.action == ACTION_STOP) { if (stopReason.isBlank()) stopReason = "tombol berhenti di notifikasi"; stopSelf(); return START_NOT_STICKY }
 
         val type = if (Build.VERSION.SDK_INT >= 30) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0
         val stopIntent = Intent(this, LiveVoiceService::class.java).setAction(ACTION_STOP)
