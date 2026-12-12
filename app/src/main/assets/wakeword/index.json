@@ -1,0 +1,58 @@
+{
+ "models": [
+  {
+   "phrase": "halo bima",
+   "slug": "halo_bima",
+   "threshold": 0.95,
+   "recall": 0.9713,
+   "fa_per_hour": 6.078,
+   "user_recordings": 0,
+   "trained": "2026-12-12 09:00"
+  },
+  {
+   "phrase": "halo jarvis",
+   "slug": "halo_jarvis",
+   "threshold": 0.95,
+   "recall": 0.9914,
+   "fa_per_hour": 2.338,
+   "user_recordings": 0,
+   "trained": "2026-12-12 09:00"
+  },
+  {
+   "phrase": "halo luna",
+   "slug": "halo_luna",
+   "threshold": 0.95,
+   "recall": 0.9514,
+   "fa_per_hour": 2.805,
+   "user_recordings": 0,
+   "trained": "2026-12-12 08:54"
+  },
+  {
+   "phrase": "halo nexa",
+   "slug": "halo_nexa",
+   "threshold": 0.95,
+   "recall": 0.8314,
+   "fa_per_hour": 1.87,
+   "user_recordings": 0,
+   "trained": "2026-12-12 08:51"
+  },
+  {
+   "phrase": "halo nona",
+   "slug": "halo_nona",
+   "threshold": 0.95,
+   "recall": 0.9456,
+   "fa_per_hour": 8.883,
+   "user_recordings": 0,
+   "trained": "2026-12-12 09:00"
+  },
+  {
+   "phrase": "halo sari",
+   "slug": "halo_sari",
+   "threshold": 0.95,
+   "recall": 0.9742,
+   "fa_per_hour": 1.403,
+   "user_recordings": 0,
+   "trained": "2026-12-12 08:50"
+  }
+ ]
+}
