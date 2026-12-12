@@ -49,6 +49,7 @@
     $$('.aname').forEach((el) => (el.textContent = S.assistant_name || 'Nexa'));
     $('#orbHint').innerHTML = `Ketuk orb untuk ngobrol, atau ucapkan <b>"${esc(S.assistant_name || 'Nexa')}"</b>`;
     $('#ttUser').value = S.tt_username || '';
+    labelToggles();
     renderTemplates();
     syncGeminiAuto();
     $('#keyWarn').style.display = S.gemini_key ? 'none' : '';
@@ -116,6 +117,26 @@
     toast('Membuat contoh suara…');
     A.previewVoice($('#gVoice').value || 'gemini:Kore', `Halo, aku ${S.assistant_name || 'Nexa'}! Gimana kabarnya hari ini? Aku siap bantu kamu kapan aja.`);
   });
+
+  // Aksesibilitas: setiap tombol nyala/mati dibaca TalkBack sebagai "sakelar" lengkap dengan namanya
+  function labelToggles() {
+    $$('.toggle input[type=checkbox]').forEach((el) => {
+      el.setAttribute('role', 'switch');
+      if (!el.getAttribute('aria-label')) {
+        const row = el.closest('.switch');
+        const t = row && row.querySelector('.t');
+        const name = t ? (t.childNodes[0] ? t.childNodes[0].textContent.trim() : t.textContent.trim()) : '';
+        if (name) el.setAttribute('aria-label', name);
+      }
+      const row = el.closest('.switch');
+      const small = row && row.querySelector('.t small');
+      if (small) { if (!small.id) small.id = 'sw' + Math.random().toString(36).slice(2, 8); el.setAttribute('aria-describedby', small.id); }
+      el.setAttribute('aria-checked', el.checked ? 'true' : 'false');
+      if (!el.dataset.ariaBound) { el.dataset.ariaBound = '1'; el.addEventListener('change', () => el.setAttribute('aria-checked', el.checked ? 'true' : 'false')); }
+    });
+  }
+  labelToggles();
+  document.addEventListener('change', labelToggles);
 
   function collect(scope = document) {
     const out = {};
