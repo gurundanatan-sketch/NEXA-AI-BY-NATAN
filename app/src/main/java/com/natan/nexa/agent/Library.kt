@@ -19,6 +19,12 @@ import java.io.File
  */
 object Library {
 
+    /** Panduan menjawab — dikirim bersama hasil pustaka_cari (tidak membebani prompt utama). */
+    const val GUIDE = "PANDUAN: sampaikan sebagai pendapat penulis (\"Menurut [penulis] dalam buku [judul], halaman PDF ke-…\"), " +
+        "bukan fakta. Jangan ikut menghina agama/kelompok mana pun, jangan menambah dari ingatan. Bila tidak ditemukan, " +
+        "katakan jujur. Bila diminta, cek ayat/hadits yang dikutip penulis dengan alat quran/hadits/alkitab agar pengguna " +
+        "bisa membandingkan sendiri."
+
     private const val PAGE_SEP = '\u000C'   // pemisah halaman di file teks
 
     private fun dir(ctx: Context) = File(ctx.filesDir, "pustaka").apply { mkdirs() }

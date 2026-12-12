@@ -267,17 +267,17 @@ class LiveSession(
 
     /** Kunci ditolak sebelum tersambung → coba cara masuk berikutnya (header → ?key= → token sementara). */
     /** Model Live cadangan bila model pilihan tidak tersedia untuk kunci ini. */
-    /** Model yang kuotanya habis dalam 6 jam terakhir: "model@waktu;model@waktu". */
+    /** Model yang kuotanya habis dalam 1 jam terakhir: "model@waktu;model@waktu". */
     private fun skipped(): Map<String, Long> = prefs.str("live_skip").split(';').mapNotNull {
         val m = it.substringBefore('@'); val t = it.substringAfter('@', "").toLongOrNull()
-        if (m.isBlank() || t == null || System.currentTimeMillis() - t > 6 * 3_600_000L) null else m to t
+        if (m.isBlank() || t == null || System.currentTimeMillis() - t > 3_600_000L) null else m to t
     }.toMap()
 
     private val liveModels: List<String> get() {
-        val all = listOf(prefs.liveModel, "gemini-3.8-live",
-            "gemini-3.1-flash-live-preview", "gemini-2.5-flash-native-audio-preview-12-2025")
-            .filter { it.isNotBlank() }.distinct()
-        // Model yang kuotanya habis dilewati 6 jam → Live langsung tersambung tanpa mencoba ulang
+        // Hanya model cepat. Model 2.5 (lambat) tidak lagi dipakai sebagai cadangan.
+        val all = listOf(prefs.liveModel, "gemini-3.8-live", "gemini-3.1-flash-live-preview")
+            .filter { it.isNotBlank() && !it.startsWith("gemini-2.5") }.distinct()
+        // Model yang kuotanya habis dilewati 1 jam → Live langsung tersambung tanpa mencoba ulang
         val ok = all.filter { it !in skipped() }
         return ok.ifEmpty { all }
     }
@@ -328,7 +328,10 @@ class LiveSession(
         lastActivity = System.currentTimeMillis()
         if (everReady) { if (recorder == null) startMic(); return }  // sambung ulang diam-diam
         everReady = true
-        log(if (resumed) "✅ Lanjut ngobrol (obrolan sebelumnya masih diingat)." else "✅ Live tersambung. Silakan bicara (bisa menyela kapan saja).")
+        val main = listOf(prefs.liveModel, "gemini-3.8-live").first { it.isNotBlank() }
+        val label = currentModel.removePrefix("gemini-").replace("-preview", "").replace('-', ' ')
+        log(if (resumed) "✅ Lanjut ngobrol (obrolan sebelumnya masih diingat) · model $label" else "✅ Live tersambung · model $label. Silakan bicara (bisa menyela kapan saja).")
+        if (currentModel != main) log("⚠️ Model utama ($main) sedang kena batas kuota, sementara memakai cadangan $label. Dicoba lagi otomatis setelah 1 jam.")
         startIdleWatch()
         startMic()
         when {

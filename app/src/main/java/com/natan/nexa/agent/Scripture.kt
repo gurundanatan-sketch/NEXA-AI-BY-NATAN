@@ -15,6 +15,16 @@ import java.net.URLEncoder
  * Semua gratis tanpa kunci. Gagal → pesan jelas, Nexa diminta jujur & tidak mengarang.
  */
 object Scripture {
+
+    /** Panduan menjelaskan nama-nama ilahi untuk pengguna IMB (ikut di hasil kamus_alkitab). */
+    const val IMB_NAMES_GUIDE = """PANDUAN (pengguna Alkitab IMB): jelaskan nama ilahi (Elohim, YAHWEH/YHWH, El, Eloah, Adonai, El Shaddai)
+SECARA MENDALAM dari bahasa aslinya: tulisan Ibrani (mis. אֱלֹהִים, יהוה), cara baca, akar kata, bentuk tunggal/jamak,
+nomor Strong (Elohim H430, YHWH H3068, El H410, Eloah H433, Adonai H136), contoh pemakaian di ayat (ambil dengan alat alkitab),
+makna menurut leksikon di atas, dan penjelasan IMB (rujukan_agama, myimb.id diutamakan).
+JANGAN menerjemahkan atau menyamakan Elohim maupun YAHWEH dengan kata "Allah"; pakai istilah aslinya atau padanan IMB.
+Sampaikan lebih dulu pandangan IMB dan teolog yang sejalan: Elohim dan Allah dua kata berbeda, YAHWEH nama pribadi yang tidak
+sama dengan kata Allah. Sebut sumber tiap penjelasan. Bila ditanya perbedaan pendapat, sampaikan netral sebagai pandangan ahli lain."""
+
     private val UA = mapOf("User-Agent" to "NEXA-AI/8 (Android; asisten tunanetra)")
     private fun enc(s: String) = URLEncoder.encode(s.trim(), "UTF-8").replace("+", "%20")
     private fun get(url: String) = String(Http.get(url, UA, 25_000))
