@@ -38,18 +38,38 @@ else
   echo "   (tidak ada rekaman di Download/NonaPanggilan — dilatih dengan suara buatan saja)"
 fi
 
-say "2/4 Melatih: $NAMES"
+# Tunggu run selesai; koneksi putus diabaikan (dicoba lagi tiap menit)
+wait_run() {
+  local id="$1" st="" concl="" fail=0
+  while true; do
+    if out="$(gh run view "$id" -R "$REPO" --json status,conclusion -q '.status+" "+.conclusion' 2>/dev/null)"; then
+      fail=0; st="${out%% *}"; concl="${out#* }"
+      [ "$st" = "completed" ] && break
+    else
+      fail=$((fail+1)); [ $((fail % 5)) = 1 ] && echo "   (koneksi ke GitHub putus, mencoba lagi…)"
+    fi
+    sleep 60
+  done
+  [ "$concl" = "success" ]
+}
+
 START="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-gh workflow run train-wakeword.yml -R "$REPO" -f names="$NAMES"
-ID=""
-for i in $(seq 1 30); do
-  sleep 4
-  ID="$(gh run list -R "$REPO" -w train-wakeword.yml -L 3 --json databaseId,createdAt -q ".[] | select(.createdAt >= \"$START\") | .databaseId" | head -1)"
-  [ -n "$ID" ] && break
-done
+ID="$(gh run list -R "$REPO" -w train-wakeword.yml -L 1 --json databaseId,status -q '.[] | select(.status=="in_progress" or .status=="queued") | .databaseId' 2>/dev/null || true)"
+if [ -n "$ID" ]; then
+  say "2/4 Melanjutkan pelatihan yang sedang berjalan"
+  START="$(gh run view "$ID" -R "$REPO" --json createdAt -q .createdAt 2>/dev/null || echo "$START")"
+else
+  say "2/4 Melatih: $NAMES"
+  gh workflow run train-wakeword.yml -R "$REPO" -f names="$NAMES"
+  for i in $(seq 1 30); do
+    sleep 4
+    ID="$(gh run list -R "$REPO" -w train-wakeword.yml -L 3 --json databaseId,createdAt -q ".[] | select(.createdAt >= \"$START\") | .databaseId" 2>/dev/null | head -1)"
+    [ -n "$ID" ] && break
+  done
+fi
 [ -n "$ID" ] || { echo "   ✗ Pelatihan tidak ditemukan. Cek tab Actions di GitHub."; exit 1; }
 echo "   Pelatihan berjalan (±30–90 menit). Termux boleh dibiarkan; layar HP boleh mati."
-if ! gh run watch "$ID" -R "$REPO" --exit-status --interval 60 >/dev/null; then
+if ! wait_run "$ID"; then
   echo "   ✗ Pelatihan GAGAL. Kirim screenshot hasil perintah ini ke Claude:"
   echo "     gh run view $ID -R $REPO --log-failed | tail -60"
   exit 1
@@ -65,7 +85,7 @@ for i in $(seq 1 40); do
   [ -n "$BID" ] && break
 done
 [ -n "$BID" ] || { echo "   ✗ Build tidak ditemukan. Jalankan: nexa-update"; exit 1; }
-gh run watch "$BID" -R "$REPO" --exit-status --interval 15 >/dev/null || { echo "   ✗ Build gagal: gh run view $BID -R $REPO --log-failed | tail -40"; exit 1; }
+wait_run "$BID" || { echo "   ✗ Build gagal: gh run view $BID -R $REPO --log-failed | tail -40"; exit 1; }
 git pull -q --rebase origin main || true
 
 say "4/4 Mengunduh & memasang"

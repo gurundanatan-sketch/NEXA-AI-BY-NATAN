@@ -95,7 +95,9 @@ fi
 if [ -n "$TRAIN" ] && [ -f tools/latih_panggilan.sh ]; then
   RUNNING="$(gh run list -R "$REPO" -w train-wakeword.yml -L 1 --json status -q '.[0].status' 2>/dev/null || true)"
   if [ "$RUNNING" = "in_progress" ] || [ "$RUNNING" = "queued" ]; then
-    echo "ℹ️  Pelatihan kata panggilan sedang berjalan di GitHub. Setelah selesai, ketik nexa-update untuk memasang hasilnya."
+    echo "🎙️ Pelatihan kata panggilan sedang berjalan di GitHub — Termux ikut menunggu lalu memasang hasilnya."
+    bash tools/latih_panggilan.sh "$TRAIN"
+    exit 0
   else
     echo "🎙️ Pasang dulu APK di atas. Termux lanjut otomatis melatih kata panggilan: $TRAIN"
     echo "   (±30–90 menit — biarkan Termux terbuka; APK baru akan terbuka sendiri)"
