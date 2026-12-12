@@ -64,7 +64,12 @@ class NexaBridge(private val act: MainActivity) {
 
     @JavascriptInterface fun saveSettings(json: String) {
         prefs.applyJson(JSONObject(json))
-        act.runOnUiThread { act.emitStatus() }
+        act.runOnUiThread {
+            act.emitStatus()
+            // Pendamping live TikTok: jendela kecil & sutradara AI mengikuti pengaturan baru
+            com.natan.nexa.tiktok.LiveCompanion.refreshOverlay(ctx)
+            if (prefs.bool("director_on")) com.natan.nexa.director.Director.start(ctx) else com.natan.nexa.director.Director.stop()
+        }
     }
 
     @JavascriptInterface fun getStatus(): String {
@@ -390,6 +395,15 @@ class NexaBridge(private val act: MainActivity) {
     @JavascriptInterface fun libraryUpdate(id: String, title: String, author: String) =
         com.natan.nexa.agent.Library.update(ctx, id, title, author)
     @JavascriptInterface fun libraryRemove(id: String) = com.natan.nexa.agent.Library.remove(ctx, id)
+
+    // ------------------------------------------------------------------ sutradara AI
+    /** Cek kamera sekarang (dibacakan). */
+    @JavascriptInterface fun directorCheck() {
+        scope.launch {
+            val r = com.natan.nexa.director.Director.checkNow(ctx, speak = true)
+            emit("toast", JSONObject().put("text", r.take(200)))
+        }
+    }
 
     // ------------------------------------------------------------------ sound effect TikTok
     /** Dengarkan contoh sound effect (url MP3 myinstants). */

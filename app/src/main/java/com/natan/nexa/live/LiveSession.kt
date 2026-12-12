@@ -550,18 +550,27 @@ class LiveSession(
         if (msg.has("goAway")) reconnect()
     }
 
-    /** Tutup sesi otomatis bila tidak ada percakapan selama live_idle_sec (hemat kuota). */
+    /** Masuk mode diam sekarang (mis. ada tamu naik di live TikTok). */
+    fun quietNow(message: String) = sleep(message)
+
+    /**
+     * Tutup sesi otomatis bila tidak ada percakapan selama live_idle_sec (hemat kuota).
+     * Saat ada tamu di live TikTok: diam lagi lebih cepat (tt_guest_requiet_sec) setelah selesai dipakai.
+     */
     private fun startIdleWatch() {
-        val idleMs = prefs.int("live_idle_sec") * 1000L
-        if (idleMs <= 0) return
         Thread {
             while (running.get()) {
                 Thread.sleep(2000)
-                val quiet = System.currentTimeMillis() - lastActivity > idleMs &&
+                val guest = com.natan.nexa.tiktok.LiveCompanion.guestPresent && prefs.bool("tt_guest_quiet")
+                val idleMs = if (guest) prefs.int("tt_guest_requiet_sec").coerceAtLeast(5) * 1000L
+                    else prefs.int("live_idle_sec") * 1000L
+                if (idleMs <= 0) continue
+                val idle = System.currentTimeMillis() - lastActivity > idleMs &&
                     System.currentTimeMillis() - lastPlayMs > idleMs && playQueue.isEmpty()
-                if (quiet && running.get()) {
-                    sleep("💤 Nexa tidur otomatis (tidak ada obrolan ${idleMs / 60000} menit). " +
-                        "Panggil \"${prefs.assistantName}\" untuk lanjut — obrolan tetap diingat.")
+                if (idle && running.get()) {
+                    sleep(if (guest) "🤫 Masih ada tamu di live — Nexa diam lagi. Panggil \"${prefs.assistantName}\" kalau butuh."
+                        else "💤 Nexa tidur otomatis (tidak ada obrolan ${idleMs / 60000} menit). " +
+                            "Panggil \"${prefs.assistantName}\" untuk lanjut — obrolan tetap diingat.")
                     break
                 }
             }

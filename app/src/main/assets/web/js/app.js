@@ -137,6 +137,7 @@
     if (e.target.dataset.pref) save({ [e.target.dataset.pref]: e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' || e.target.type === 'range' ? Number(e.target.value) : e.target.value });
   });
   $('#page-tiktok').addEventListener('change', (e) => { if (e.target.dataset.pref && e.target.dataset.pref.startsWith('tt_sfx')) renderSfxSlots(); });
+  $('#directorCheck').addEventListener('click', () => { toast('Sutradara melihat layar…'); A.directorCheck && A.directorCheck(); });
   $('[data-pref="tt_rate"]').addEventListener('input', (e) => ($('#rateVal').textContent = Number(e.target.value).toFixed(2)));
 
   // ---------------------------------------------------------------- status
@@ -489,7 +490,7 @@
       notes: () => '[]', saveNotes: noop, tiktokConnect: () => 'OK: menyambung', tiktokDisconnect: noop, tiktokTest: noop, tiktokPause: noop, tiktokStats: () => '',
       openUrl: noop, previewVoice: noop, checkKeys: noop, sfxPreview: noop, sfxStop: noop, pasteText: () => '', setOnboarded: () => (st.onboarded = true),
       permStatus: () => '{"overlay":false,"mic":true,"runtime":false,"accessibility":false,"notifications":false,"battery":false,"sdk":34}',
-      deviceId: () => 'A1B2C3D4E5F6', libraryList: () => '[{"id":"b1","title":"The Deception of Allah Volume 1","author":"Christian Prince","pages":878,"words":210000}]', libraryAdd: noop, libraryUpdate: noop, libraryRemove: noop, liveStart: noop, premiumAllowed: () => true, isOwner: () => false, premiumCheck: () => '{"invalid":true}',
+      deviceId: () => 'A1B2C3D4E5F6', directorCheck: noop, libraryList: () => '[{"id":"b1","title":"The Deception of Allah Volume 1","author":"Christian Prince","pages":878,"words":210000}]', libraryAdd: noop, libraryUpdate: noop, libraryRemove: noop, liveStart: noop, premiumAllowed: () => true, isOwner: () => false, premiumCheck: () => '{"invalid":true}',
       fb: (id, action) => setTimeout(() => window.NEXA.onEvent({ type: 'api', data: { id, ok: !!fbMock[action], status: 200, data: fbMock[action] || { error: 'pratinjau' } } }), 50) };
   }
 })();

@@ -2,6 +2,12 @@ package com.natan.nexa.accessibility
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.graphics.Bitmap
+import android.graphics.PixelFormat
+import android.os.Build
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
 import android.graphics.Path
 import android.graphics.Rect
 import android.os.Bundle
@@ -42,6 +48,7 @@ class NexaAccessibilityService : AccessibilityService() {
     override fun onInterrupt() {}
 
     override fun onDestroy() {
+        hideMicOverlay()
         instance = null
         super.onDestroy()
     }
@@ -214,4 +221,76 @@ class NexaAccessibilityService : AccessibilityService() {
             }, null)
             if (!sent && cont.isActive) cont.resume(false)
         }
+
+    // ---------------------------------------------------------------------
+    // JENDELA KECIL "TETAP DENGAR" (saat live TikTok)
+    // Android membagi mikrofon ke layanan aksesibilitas bila jendelanya ada di paling atas layar,
+    // jadi Nexa tetap bisa mendengar panggilan walau TikTok sedang memakai mikrofon.
+    // ---------------------------------------------------------------------
+    private var overlay: View? = null
+
+    val micOverlayShown: Boolean get() = overlay != null
+
+    fun showMicOverlay(position: String) = android.os.Handler(mainLooper).post {
+        hideMicOverlayNow()
+        try {
+            val wm = getSystemService(WINDOW_SERVICE) as WindowManager
+            val size = (14 * resources.displayMetrics.density).toInt()
+            val v = View(this).apply {
+                setBackgroundColor(0x3322E4FF)                     // titik kecil hampir transparan
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            }
+            val lp = WindowManager.LayoutParams(size, size,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT).apply {
+                gravity = when (position) {
+                    "kanan_bawah" -> Gravity.BOTTOM or Gravity.END
+                    "kiri_atas" -> Gravity.TOP or Gravity.START
+                    "kanan_atas" -> Gravity.TOP or Gravity.END
+                    else -> Gravity.BOTTOM or Gravity.START
+                }
+                x = 0; y = 0
+                title = "Nexa"
+            }
+            wm.addView(v, lp)
+            overlay = v
+        } catch (_: Exception) { overlay = null }
+    }
+
+    fun hideMicOverlay() = android.os.Handler(mainLooper).post { hideMicOverlayNow() }
+
+    private fun hideMicOverlayNow() {
+        overlay?.let { try { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(it) } catch (_: Exception) {} }
+        overlay = null
+    }
+
+    /** Paket aplikasi yang sedang tampil (mis. TikTok). */
+    fun foregroundPackage(): String = try { rootInActiveWindow?.packageName?.toString().orEmpty() } catch (_: Exception) { "" }
+
+    // ---------------------------------------------------------------------
+    // TANGKAPAN LAYAR (untuk sutradara AI, Android 11+)
+    // ---------------------------------------------------------------------
+    /** Ambil tangkapan layar sebagai Bitmap biasa (bisa diolah). null bila gagal / tidak didukung. */
+    suspend fun screenshot(): Bitmap? {
+        if (Build.VERSION.SDK_INT < 30) return null
+        return suspendCancellableCoroutine { cont ->
+            try {
+                takeScreenshot(android.view.Display.DEFAULT_DISPLAY, mainExecutor,
+                    object : TakeScreenshotCallback {
+                        override fun onSuccess(result: ScreenshotResult) {
+                            val bmp = try {
+                                val hw = Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)
+                                val soft = hw?.copy(Bitmap.Config.ARGB_8888, false)
+                                hw?.recycle(); result.hardwareBuffer.close()
+                                soft
+                            } catch (_: Exception) { null }
+                            if (cont.isActive) cont.resume(bmp)
+                        }
+                        override fun onFailure(errorCode: Int) { if (cont.isActive) cont.resume(null) }
+                    })
+            } catch (_: Exception) { if (cont.isActive) cont.resume(null) }
+        }
+    }
 }

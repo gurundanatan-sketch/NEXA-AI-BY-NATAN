@@ -18,6 +18,8 @@ class Prefs(context: Context) {
                 android.provider.Settings.Secure.ANDROID_ID).orEmpty().uppercase()
         } catch (e: Exception) { "" }
         syncRoute()
+        // v8.6: Alkitab bawaan diganti TB (sekali saja; pengguna tetap bisa memilih IMB lagi)
+        if (!sp.getBoolean("mig_bible_tb", false)) sp.edit().putString("bible_version", "tb").putBoolean("mig_bible_tb", true).apply()
     }
 
     /** Server pribadi NEXA (tools/setup_server.sh) + login + kode Premium. */
@@ -66,7 +68,7 @@ class Prefs(context: Context) {
             "gemini_key" to "",
             "agent_model" to "gemini-3.8-flash",
             "live_skip" to "",
-            "bible_version" to "imb",            // Alkitab bawaan: Indonesian Modern Bible (YAKIN)
+            "bible_version" to "tb",             // Alkitab bawaan: Terjemahan Baru (IMB tetap bisa dipilih)
             "live_resume" to "",                 // sesi Live terakhir: handle|waktu|model
             "sleep_wake" to false,                    // model Live yang kuotanya habis: "model@waktu" (dilewati 6 jam)
             "live_silence_ms" to 300,             // jeda diam sebelum Nexa menjawab (ms)
@@ -100,6 +102,18 @@ class Prefs(context: Context) {
             "tt_on_gift" to true,
             "tt_on_share" to true,
             "tt_on_guest" to true,
+            // --- Live TikTok: tetap bisa dipanggil & sutradara AI ---
+            "tt_keep_mic" to true,               // jendela kecil aksesibilitas agar mikrofon tetap terdengar saat live
+            "tt_overlay_pos" to "kiri_bawah",    // kiri_bawah | kanan_bawah | kiri_atas | kanan_atas
+            "tt_guest_quiet" to true,            // ada tamu naik → Nexa diam otomatis, bangun hanya saat dipanggil
+            "tt_guest_requiet_sec" to 20,        // setelah dipanggil saat ada tamu: diam lagi bila tidak ada obrolan
+            "director_on" to false,              // sutradara AI
+            "director_framing" to true,          // panduan posisi kamera kamu
+            "director_guest_cam" to true,        // beri tahu tamu buka / tidak buka kamera
+            "director_cam_remind_min" to 2,      // ingatkan lagi tamu yang tidak buka kamera (menit, 0 = tidak)
+            "director_smoke" to true,            // peringatan tamu merokok / vape
+            "director_sweep_min" to 5,           // pemeriksaan rutin Gemini saat ada tamu (menit, 0 = hanya saat mencurigakan)
+            "director_vibrate" to true,          // getar saat peringatan penting
             "tt_on_join" to false,
             "tt_on_chat" to false,
             "tt_ai_answer" to false,

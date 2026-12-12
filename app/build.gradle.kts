@@ -91,4 +91,6 @@ dependencies {
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     // Pustaka pribadi: membaca teks PDF milik pengguna di HP
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    // Sutradara AI: deteksi wajah di HP (offline, tanpa kuota)
+    implementation("com.google.mlkit:face-detection:16.1.7")
 }

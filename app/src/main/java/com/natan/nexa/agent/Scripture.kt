@@ -70,7 +70,7 @@ sama dengan kata Allah. Sebut sumber tiap penjelasan. Bila ditanya perbedaan pen
         val b = book(bookName) ?: return "GAGAL: kitab \"$bookName\" tidak dikenal. Sebutkan nama kitab Alkitab bahasa Indonesia."
         val (from, to) = range(verses)
         val ref = "$b $chapter" + (if (from > 0) ":$from" + (if (to > from) "-$to" else "") else "")
-        val v = version.lowercase().ifBlank { "imb" }
+        val v = version.lowercase().ifBlank { "tb" }
         val result = try {
             when (v) {
                 "imb" -> imb(b, chapter, verses)

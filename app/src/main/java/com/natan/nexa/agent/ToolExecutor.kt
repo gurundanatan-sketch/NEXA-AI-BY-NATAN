@@ -124,6 +124,12 @@ class ToolExecutor(context: Context, private val log: (String) -> Unit) {
             "tiktok_connect" -> TikTokLiveManager.connect(app, a.getString("username"))
             "tiktok_disconnect" -> TikTokLiveManager.disconnect(app)
             "tiktok_stats" -> TikTokLiveManager.stats()
+            "sutradara" -> when (a.optString("aksi")) {
+                "nyalakan" -> { prefs.put("director_on", true); com.natan.nexa.director.Director.start(app)
+                    "OK: sutradara AI menyala, memantau saat TikTok tampil di layar" }
+                "matikan" -> { prefs.put("director_on", false); com.natan.nexa.director.Director.stop(); "OK: sutradara AI dimatikan" }
+                else -> { log("Sutradara memeriksa layar…"); com.natan.nexa.director.Director.checkNow(app, speak = false) }
+            }
             "tiktok_reading" -> {
                 TikTokLiveManager.paused = !a.getBoolean("on")
                 if (a.getBoolean("on")) "OK: pembacaan event TikTok aktif" else "OK: pembacaan event TikTok dijeda"

@@ -82,7 +82,7 @@ object Tools {
             JSONObject().put("kitab", str("Nama kitab bahasa Indonesia, mis. Yohanes, Mazmur, 1 Korintus"))
                 .put("pasal", int("Nomor pasal"))
                 .put("ayat", str("Ayat, mis. 16 atau 1-5; kosong = seluruh pasal"))
-                .put("versi", choice("Terjemahan; kosongkan untuk versi pilihan pengguna", "imb", "tb", "ayt", "bis", "tsi", "vmd", "fayh", "tl", "kskk")),
+                .put("versi", choice("Terjemahan; kosongkan untuk versi pilihan pengguna", "tb", "imb", "ayt", "bis", "tsi", "vmd", "fayh", "tl", "kskk")),
             listOf("kitab", "pasal")))
         .put(fn("quran", "Ambil ayat Al-Qur'an (Arab + terjemahan Kemenag RI, opsional tafsir). Wajib dipakai sebelum mengutip ayat Al-Qur'an.",
             JSONObject().put("surah", int("Nomor surah 1-114, mis. Al-Baqarah = 2"))
@@ -125,6 +125,8 @@ object Tools {
         .put(fn("tiktok_connect", "Sambungkan NEXA ke live TikTok (akun harus sedang live).",
             JSONObject().put("username", str("Username TikTok tanpa @")), listOf("username")))
         .put(fn("tiktok_disconnect", "Putuskan dari live TikTok."))
+        .put(fn("sutradara", "Sutradara AI untuk live TikTok: 'cek' = lihat layar sekarang dan laporkan posisi pengguna di kamera (pas/geser/dekat/jauh/cahaya) serta tamu (buka kamera atau tidak, merokok atau tidak); 'nyalakan'/'matikan' = pantau otomatis.",
+            JSONObject().put("aksi", choice("Aksi", "cek", "nyalakan", "matikan")), listOf("aksi")))
         .put(fn("tiktok_stats", "Statistik live TikTok saat ini (penonton, follow, like, koin, top gifter)."))
         .put(fn("tiktok_reading", "Nyalakan/jeda pembacaan otomatis event TikTok.",
             JSONObject().put("on", bool("true = baca, false = jeda")), listOf("on")))

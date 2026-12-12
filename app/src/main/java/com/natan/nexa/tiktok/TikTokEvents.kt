@@ -6,7 +6,7 @@ import org.json.JSONObject
 /**
  * Menyeragamkan pesan WebSocket TikTok LIVE dari berbagai penyedia
  * (Euler Stream, TikTool, atau format TikTok-Live-Connector) menjadi:
- *   follow, like, gift, share, guest_request, join, chat, viewers, stream_end
+ *   follow, like, gift, share, guest_request, guest_join, guest_leave, join, chat, viewers, stream_end
  * Struktur data penyedia bisa berubah, jadi pembacaan dibuat toleran (mencari kunci secara rekursif).
  */
 object TikTokEvents {
@@ -62,10 +62,20 @@ object TikTokEvents {
             k == "chat" || k == "comment" -> ev.put("type", "chat").put("comment", str(d, "comment", "content", "text"))
             k == "roomuserseq" || k == "roomuser" || k == "viewers" || k == "viewercount" ->
                 JSONObject().put("type", "viewers").put("viewers", int(d, "viewerCount", "viewers", "total"))
-            k.startsWith("linkmic") || k == "link" || k.contains("guest") || k.contains("cohost") -> {
+            k.startsWith("linkmic") || k.startsWith("linklayer") || k == "link" || k.contains("guest") || k.contains("cohost") -> {
                 val s = d.toString().lowercase()
-                if (listOf("apply", "request", "invite", "join").any { it in s } && user.optString("nickname").isNotBlank())
-                    ev.put("type", "guest_request") else null
+                val named = user.optString("nickname").isNotBlank() && user.optString("nickname") != "seseorang"
+                when {
+                    // tamu turun / dikeluarkan
+                    listOf("leave", "kickout", "kick_out", "finish", "offmic", "off_mic", "cancel_link", "linkend", "link_end")
+                        .any { it in s } -> ev.put("type", "guest_leave")
+                    // tamu sudah naik (diterima / langsung bergabung)
+                    listOf("joindirect", "join_direct", "accept", "onmic", "on_mic", "enter", "linkedlist", "user_join")
+                        .any { it in s } && named -> ev.put("type", "guest_join")
+                    // permintaan naik ke live
+                    listOf("apply", "request", "invite", "join").any { it in s } && named -> ev.put("type", "guest_request")
+                    else -> null
+                }
             }
             k == "streamend" || k == "liveend" || (k == "control" && d.toString().contains("3")) ->
                 JSONObject().put("type", "stream_end")

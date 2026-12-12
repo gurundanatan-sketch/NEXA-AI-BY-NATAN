@@ -78,6 +78,7 @@ class WakeWordService : Service() {
         main.removeCallbacksAndMessages(null)
         recognizer?.destroy()
         recognizer = null
+        stopOwnMic()
         setBeepMuted(false)
         super.onDestroy()
     }
@@ -107,7 +108,56 @@ class WakeWordService : Service() {
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
         }
+        // Saat live TikTok (jendela kecil Nexa tampil): Nexa merekam mikrofon sendiri lalu mengalirkannya
+        // ke pengenal suara, supaya Android membagi mikrofon (TikTok tetap dapat suara, Nexa juga).
+        stopOwnMic()
+        if (Build.VERSION.SDK_INT >= 33 && com.natan.nexa.accessibility.NexaAccessibilityService.instance?.micOverlayShown == true)
+            ownMicSource()?.let { fd ->
+                i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, fd)
+                i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
+                i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, android.media.AudioFormat.ENCODING_PCM_16BIT)
+                i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, 16000)
+            }
         try { r.startListening(i) } catch (e: Exception) { restart(1500) }
+    }
+
+    // ------------------------------------------------------------------ mikrofon milik Nexa (live TikTok)
+    @Volatile private var ownRec: android.media.AudioRecord? = null
+    private var ownPipe: Array<android.os.ParcelFileDescriptor>? = null
+
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun ownMicSource(): android.os.ParcelFileDescriptor? = try {
+        val rate = 16000
+        val min = android.media.AudioRecord.getMinBufferSize(rate, android.media.AudioFormat.CHANNEL_IN_MONO,
+            android.media.AudioFormat.ENCODING_PCM_16BIT)
+        val rec = android.media.AudioRecord(android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION, rate,
+            android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT, maxOf(min, 6400))
+        if (rec.state != android.media.AudioRecord.STATE_INITIALIZED) { rec.release(); null } else {
+            val pipe = android.os.ParcelFileDescriptor.createPipe()
+            ownPipe = pipe; ownRec = rec
+            rec.startRecording()
+            Thread {
+                val buf = ByteArray(3200)
+                try {
+                    android.os.ParcelFileDescriptor.AutoCloseOutputStream(pipe[1]).use { out ->
+                        while (ownRec === rec) {
+                            val n = rec.read(buf, 0, buf.size)
+                            if (n > 0) out.write(buf, 0, n) else if (n < 0) break
+                        }
+                    }
+                } catch (_: Exception) { }
+            }.apply { name = "nexa-wake-mic"; isDaemon = true; start() }
+            pipe[0]
+        }
+    } catch (e: Exception) { null }
+
+    private fun stopOwnMic() {
+        val rec = ownRec ?: return
+        ownRec = null
+        try { rec.stop() } catch (_: Exception) {}
+        rec.release()
+        try { ownPipe?.get(0)?.close() } catch (_: Exception) {}
+        ownPipe = null
     }
 
     private fun restart(delayMs: Long) {
@@ -132,13 +182,15 @@ class WakeWordService : Service() {
     private fun onWake(command: String) {
         stopped = true
         recognizer?.destroy(); recognizer = null
+        stopOwnMic()
         setBeepMuted(false)
         val suffix = if (command.isNotBlank()) ": \"$command\"" else ""
         AgentRunner.log("👋 Dipanggil$suffix")
         // Dari luar aplikasi: Android membatasi mikrofon untuk layanan yang dimulai di latar belakang.
         // Dengan izin "Tampil di atas aplikasi lain", Nexa membuka dirinya sebentar lalu kembali ke latar.
         val overlayOk = android.os.Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(this)
-        if (!com.natan.nexa.MainActivity.visible && overlayOk) {
+        val liveTikTok = com.natan.nexa.accessibility.NexaAccessibilityService.instance?.micOverlayShown == true
+        if (!com.natan.nexa.MainActivity.visible && overlayOk && !liveTikTok) {
             try {
                 startActivity(android.content.Intent(this, com.natan.nexa.MainActivity::class.java)
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)

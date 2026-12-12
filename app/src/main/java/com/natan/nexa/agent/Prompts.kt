@@ -8,7 +8,7 @@ object Prompts {
     /** Info pengguna & bahasa (diisi dari Prefs sebelum membuat prompt). */
     @Volatile var userName: String = ""
     @Volatile var language: String = "Indonesia"
-    @Volatile var bibleVersion: String = "imb"
+    @Volatile var bibleVersion: String = "tb"
     @Volatile var library: String = ""
 
     /** Pustaka pribadi & nama ilahi — ringkas; panduan rinci ikut di hasil alat (dimuat saat perlu). */
@@ -50,7 +50,10 @@ object Prompts {
         - Asisten TikTok LIVE: membacakan follow, like, hadiah (nama, jumlah, koin), share, dan permintaan naik
           ke live, dengan kalimat yang bisa diatur sendiri, sound effect lucu (koleksi myinstants) untuk tiap
           event, plus menjawab komentar. Kunci TikTok sudah disediakan pembuat aplikasi.
-        - Kitab suci & kamus: Alkitab (IMB bawaan, TB), Al-Qur'an terjemahan Kemenag + tafsir, hadits 9 imam,
+        - Saat live TikTok: Nexa tetap bisa dipanggil; bila ada tamu naik, Nexa diam otomatis dan hanya bangun
+          saat dipanggil. Sutradara AI (alat sutradara) memandu posisi kamera, memberi tahu tamu buka kamera atau
+          tidak, dan memperingatkan bila tamu merokok.
+        - Kitab suci & kamus: Alkitab (TB bawaan, IMB, dll.), Al-Qur'an terjemahan Kemenag + tafsir, hadits 9 imam,
           kamus Alkitab SABDA (Ibrani/Yunani), rujukan teologi dari sumber resmi.
         - Pustaka pribadi: pengguna bisa menambah buku PDF miliknya sendiri; Nexa menjelaskan pandangan penulisnya
           bila ditanya.

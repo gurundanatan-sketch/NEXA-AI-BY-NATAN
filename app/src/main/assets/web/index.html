@@ -129,6 +129,49 @@
         <p class="hint">Tersambung langsung dari HP. Kunci TikTok sudah disediakan pembuat aplikasi — kamu cukup tulis username lalu tekan Sambung. Akun harus sedang live.</p>
       </div>
 
+      <div class="card">
+        <h3>🎙️ Nexa saat live</h3>
+        <div class="switch"><div class="t">Tetap dengar panggilan saat live<small>Jendela kecil Nexa di pojok layar supaya mikrofon bisa dipakai bersama TikTok (tidak dibaca TalkBack, tembus sentuhan)</small></div>
+          <label class="toggle"><input type="checkbox" data-pref="tt_keep_mic" aria-label="Tetap dengar panggilan saat live"><span></span></label></div>
+        <label class="f">Posisi jendela kecil</label>
+        <select data-pref="tt_overlay_pos" aria-label="Posisi jendela kecil">
+          <option value="kiri_bawah">Kiri bawah</option><option value="kanan_bawah">Kanan bawah</option>
+          <option value="kiri_atas">Kiri atas</option><option value="kanan_atas">Kanan atas</option>
+        </select>
+        <div class="switch mt"><div class="t">Diam otomatis saat ada tamu<small>Obrolanmu dengan tamu tidak dianggap perintah. Panggil "Nexa" kalau butuh — setelah selesai Nexa diam lagi (hemat kuota)</small></div>
+          <label class="toggle"><input type="checkbox" data-pref="tt_guest_quiet" aria-label="Diam otomatis saat ada tamu"><span></span></label></div>
+        <label class="f">Diam lagi setelah tidak dipakai</label>
+        <select data-pref="tt_guest_requiet_sec" aria-label="Diam lagi setelah tidak dipakai">
+          <option value="10">10 detik</option><option value="20">20 detik</option><option value="30">30 detik</option><option value="60">1 menit</option>
+        </select>
+      </div>
+
+      <div class="card glow">
+        <h3>🎬 Sutradara AI</h3>
+        <p class="hint">Melihat layar TikTok (Android 11+, lewat Aksesibilitas Nexa) lalu memberi tahu lewat suara. Hanya bekerja saat TikTok tampil di layar.</p>
+        <div class="switch"><div class="t">Nyalakan sutradara AI<small>Pantau otomatis selama TikTok terbuka</small></div>
+          <label class="toggle"><input type="checkbox" data-pref="director_on" aria-label="Nyalakan sutradara AI"><span></span></label></div>
+        <div class="switch"><div class="t">Panduan posisi kamera<small>Geser kiri/kanan, naik/turun, dekat/jauh, miring, cahaya — dicek di HP, tanpa kuota</small></div>
+          <label class="toggle"><input type="checkbox" data-pref="director_framing" aria-label="Panduan posisi kamera"><span></span></label></div>
+        <div class="switch"><div class="t">Kamera tamu<small>Beri tahu tamu yang naik membuka kamera atau tidak — dicek di HP, tanpa kuota</small></div>
+          <label class="toggle"><input type="checkbox" data-pref="director_guest_cam" aria-label="Beri tahu kamera tamu"><span></span></label></div>
+        <label class="f">Ingatkan lagi tamu yang tidak buka kamera</label>
+        <select data-pref="director_cam_remind_min" aria-label="Ingatkan lagi tamu yang tidak buka kamera">
+          <option value="0">Tidak usah</option><option value="1">Tiap 1 menit</option><option value="2">Tiap 2 menit</option><option value="5">Tiap 5 menit</option>
+        </select>
+        <div class="switch mt"><div class="t">Peringatan tamu merokok<small>Rokok, vape, atau asap — HP mencari tanda-tandanya, Gemini memastikan. Peringatan suara + getar</small></div>
+          <label class="toggle"><input type="checkbox" data-pref="director_smoke" aria-label="Peringatan tamu merokok"><span></span></label></div>
+        <div class="switch"><div class="t">Getar saat peringatan<small>HP bergetar kuat saat ada tamu merokok</small></div>
+          <label class="toggle"><input type="checkbox" data-pref="director_vibrate" aria-label="Getar saat peringatan"><span></span></label></div>
+        <label class="f">Pemeriksaan rutin dengan Gemini (saat ada tamu)</label>
+        <select data-pref="director_sweep_min" aria-label="Pemeriksaan rutin dengan Gemini">
+          <option value="0">Tidak usah — hanya saat mencurigakan (paling hemat)</option><option value="2">Tiap 2 menit</option>
+          <option value="5">Tiap 5 menit</option><option value="10">Tiap 10 menit</option>
+        </select>
+        <button class="btn sm mt" id="directorCheck">👀 Cek kamera sekarang</button>
+        <p class="hint">Posisi kamera & kamera tamu dicek di HP (tanpa kuota). Gemini hanya dipakai untuk memastikan bila ada yang mencurigakan (mis. tangan di dekat mulut), saat jumlah tamu berkamera berubah, dan pemeriksaan rutin di atas. Pakai earphone supaya peringatan tidak terdengar penonton.</p>
+      </div>
+
       <div class="grid g3" style="margin-bottom:14px">
         <div class="stat c"><b id="sViewers">0</b><small>PENONTON</small></div>
         <div class="stat v"><b id="sFollows">0</b><small>FOLLOW</small></div>
@@ -400,10 +443,20 @@
           </ol>
         </details>
 
+        <details class="tpl"><summary><span>🎬 Live TikTok: tamu & sutradara AI</span></summary>
+          <ul class="steps">
+            <li>Nyalakan <b>Aksesibilitas Nexa</b> (wajib), lalu sambungkan live di halaman TikTok.</li>
+            <li><b>Tetap dengar panggilan</b>: jendela kecil Nexa muncul di pojok (bisa dipilih) supaya Nexa masih bisa mendengar "Nexa" walau TikTok memakai mikrofon. Hasilnya bisa berbeda di tiap HP, jadi coba dulu.</li>
+            <li><b>Ada tamu naik</b> → Nexa diam otomatis. Panggil "Nexa" untuk bertanya atau memberi perintah; setelah tidak dipakai beberapa detik, Nexa diam lagi.</li>
+            <li><b>Sutradara AI</b>: memandu posisimu di kamera, memberi tahu tamu buka kamera atau tidak (dan mengingatkan lagi), serta memperingatkan + getar bila tamu merokok.</li>
+            <li>Bisa juga lewat suara: "Nexa, posisiku udah pas belum?", "cek kamera tamu", "nyalakan sutradara".</li>
+            <li>Pakai earphone supaya suara Nexa tidak ikut terdengar penonton.</li>
+          </ul>
+        </details>
         <details class="tpl"><summary><span>🕊️ Tanya agama, ayat & hadits</span></summary>
           <ul class="steps">
             <li>Tanya apa saja tentang ajaran agama — Nexa menjelaskan dengan hormat dan netral, dan menyebut bila ada perbedaan pendapat.</li>
-            <li>Ayat & hadits <b>selalu diambil dari sumber aslinya</b>, bukan dikarang AI: Alkitab (bawaan <b>IMB</b>), Al-Qur'an terjemahan <b>Kemenag RI</b> (+ tafsir), dan hadits 9 kitab imam.</li>
+            <li>Ayat & hadits <b>selalu diambil dari sumber aslinya</b>, bukan dikarang AI: Alkitab (bawaan <b>TB</b>, bisa diganti IMB dan lainnya), Al-Qur'an terjemahan <b>Kemenag RI</b> (+ tafsir), dan hadits 9 kitab imam.</li>
             <li>Contoh: "Bacakan Yohanes 3 ayat 16", "versi TB dong", "QS Al-Baqarah ayat 183 beserta tafsirnya", "ayat tentang sabar", "hadits Bukhari nomor 1".</li>
             <li><b>Arti kata & teologi</b> juga diambil dari sumber resmi: kamus & ensiklopedia Alkitab SABDA (termasuk leksikon Ibrani/Yunani), catatan kaki terjemahan resmi Al-Qur'an, serta tulisan lembaga agama, teolog & ulama tepercaya. Pengguna Alkitab IMB mendapat penjelasan pihak IMB lebih dulu.</li>
             <li>Contoh: "Apa arti YAHWEH?", "Apa makna Elohim?", "Jelaskan arti takwa di QS Al-Baqarah ayat 2", "Apa itu Tritunggal menurut teolog?".</li>
@@ -471,8 +524,8 @@
         <h3>🤖 Asisten</h3>
         <label class="f">Alkitab bawaan (saat Nexa membacakan ayat)</label>
         <select data-pref="bible_version" aria-label="Versi Alkitab bawaan">
-          <option value="imb">Indonesian Modern Bible — IMB (YAKIN)</option>
           <option value="tb">Terjemahan Baru — TB (LAI)</option>
+          <option value="imb">Indonesian Modern Bible — IMB (YAKIN)</option>
           <option value="ayt">Alkitab Yang Terbuka — AYT</option>
           <option value="bis">Bahasa Indonesia Sehari-hari — BIS</option>
           <option value="tsi">Terjemahan Sederhana Indonesia — TSI</option>

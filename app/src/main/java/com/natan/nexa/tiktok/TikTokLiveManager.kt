@@ -120,6 +120,7 @@ object TikTokLiveManager {
         }
         manualClose = true
         ws?.close(1000, null); ws = null; connected = false
+        LiveCompanion.onDisconnected(context.applicationContext)
         emitInfo("Live TikTok diputus")
         return "OK: live TikTok diputus"
     }
@@ -218,6 +219,8 @@ object TikTokLiveManager {
             "join" -> bump("joins")
             "chat" -> bump("chats")
             "guest_request" -> bump("guests")
+            "guest_join" -> { appContext?.let { LiveCompanion.onGuestJoin(it, user.optString("nickname")) }; return }
+            "guest_leave" -> { appContext?.let { LiveCompanion.onGuestLeave(it) }; return }
             "viewers" -> { st.put("viewers", ev.optInt("viewers")); pushStats(); return }
             "like" -> {
                 val n = ev.optInt("likeCount", 1)
@@ -253,6 +256,8 @@ object TikTokLiveManager {
         if (type == "stats") { lastStats = ev.optJSONObject("stats") ?: JSONObject(); onEvent?.invoke(ev); return }
         if (type in setOf("connected", "disconnected", "stream_end", "error", "hello")) {
             if (type == "stream_end") emitInfo("Live sudah berakhir")
+            if (type == "connected") LiveCompanion.onConnected(ctx)
+            if (type == "stream_end" || (type == "disconnected" && manualClose)) LiveCompanion.onDisconnected(ctx)
             onEvent?.invoke(ev); return
         }
 
@@ -350,6 +355,14 @@ object TikTokLiveManager {
         var s = t
         vars.forEach { (k, v) -> s = s.replace("{$k}", v) }
         return s.replace(Regex("\\{[a-z_]+\\}"), "")
+    }
+
+    /** Ucapkan pemberitahuan penting (mis. dari sutradara AI) lewat antrean suara TikTok. */
+    fun announce(context: Context, text: String, priority: Int = 5) {
+        appContext = context.applicationContext
+        if (voice == null) voice = VoiceOutput(context.applicationContext)
+        startSpeaker()
+        enqueue(Speech(text, priority), 30)
     }
 
     // ------------------------------------------------------------------ antrean suara

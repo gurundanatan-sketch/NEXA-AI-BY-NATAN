@@ -282,3 +282,16 @@ Wrapper Gradle di repo ini adalah wrapper resmi (`gradlew`, `gradlew.bat`, `grad
 - **Elohim/YAHWEH untuk pengguna IMB**: dijelaskan mendalam dari bahasa Ibrani (tulisan, akar kata, nomor Strong,
   pemakaian di ayat) tanpa memakai kata "Allah"; pandangan IMB disampaikan lebih dulu, sumber selalu disebut.
 - Termasuk semua isi v8.1–v8.3 (search connector, kitab suci, kamus SABDA/QuranEnc, rujukan agama).
+
+
+## v8.6 — Live TikTok: tamu, sutradara AI, TB bawaan
+- Alkitab bawaan: **TB** (IMB tetap bisa dipilih).
+- **Tetap dengar saat live**: jendela kecil `TYPE_ACCESSIBILITY_OVERLAY` (posisi bisa dipilih, tembus sentuh, disembunyikan
+  dari TalkBack) agar Android membagi mikrofon; pendengar "Nexa" merekam mikrofon sendiri (Android 13+) dan tidak
+  membuka layar Nexa saat live (agar siaran TikTok tidak terjeda).
+- **Mode tamu** (`tiktok/LiveCompanion.kt`): tamu naik (event EulerStream / sutradara) → Nexa diam; dipanggil → bangun;
+  tidak dipakai `tt_guest_requiet_sec` → diam lagi.
+- **Sutradara AI** (`director/Director.kt`): tangkapan layar aksesibilitas (Android 11+) → ML Kit Face Detection
+  (posisi, jarak, miring, menoleh, cahaya; tanpa kuota). Kamera tamu: wajah bergerak antar-tangkapan = kamera menyala
+  (di HP). Rokok/vape: HP mencari gerakan di sekitar mulut/dagu; Gemini vision hanya untuk memastikan (curiga, jumlah
+  tamu berkamera berubah, atau pemeriksaan rutin `director_sweep_min`) → suara + getar.
