@@ -31,6 +31,10 @@ class NexaAccessibilityService : AccessibilityService() {
             private set
 
         val isRunning: Boolean get() = instance != null
+
+        /** Aplikasi yang sedang tampil (dari event jendela), mis. TikTok. */
+        @Volatile var frontPackage: String = ""
+            private set
         private const val MAX_ELEMENTS = 120
         private const val MAX_TEXT = 60
     }
@@ -43,7 +47,13 @@ class NexaAccessibilityService : AccessibilityService() {
         instance = this
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) { /* tidak dipakai */ }
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        val p = event.packageName?.toString().orEmpty()
+        // abaikan bilah notifikasi, papan ketik & jendela sistem supaya tidak berkedip
+        if (p.isBlank() || p == "com.android.systemui" || "inputmethod" in p || "keyboard" in p || p == "android") return
+        frontPackage = p
+    }
 
     override fun onInterrupt() {}
 

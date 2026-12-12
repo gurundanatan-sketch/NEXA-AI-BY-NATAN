@@ -205,7 +205,8 @@ class WakeWordService : Service() {
         // Dari luar aplikasi: Android membatasi mikrofon untuk layanan yang dimulai di latar belakang.
         // Dengan izin "Tampil di atas aplikasi lain", Nona membuka dirinya sebentar lalu kembali ke latar.
         val overlayOk = android.os.Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(this)
-        val liveTikTok = com.natan.nexa.accessibility.NexaAccessibilityService.instance?.micOverlayShown == true
+        val liveTikTok = com.natan.nexa.accessibility.NexaAccessibilityService.instance?.micOverlayShown == true ||
+            MicPolicy.tiktokFront()   // jangan menutupi TikTok (siaran bisa terjeda)
         if (!com.natan.nexa.MainActivity.visible && overlayOk && !liveTikTok) {
             try {
                 startActivity(android.content.Intent(this, com.natan.nexa.MainActivity::class.java)
@@ -295,9 +296,32 @@ class WakeWordService : Service() {
             var best = if (model != null) 0f else Float.MAX_VALUE
             var bestAt = System.currentTimeMillis()
             var woke = false
+            var recording = false
+            var usingBuiltin = false
+            var lastPolicy = 0L
             try {
-                rec.startRecording()
                 while (engineOn && !stopped) {
+                    // Berbagi mic dengan TikTok (soundcard USB hanya bisa satu aplikasi)
+                    val now = System.currentTimeMillis()
+                    if (now - lastPolicy > 1000) {
+                        lastPolicy = now
+                        val release = MicPolicy.releaseForTikTok(this)
+                        if (release && recording) {
+                            rec.stop(); recording = false
+                            if (prefs.bool("diag_log")) AgentRunner.log("🩺 TikTok terbuka — Nona melepas mic (pengaturan: lepas mic).")
+                        }
+                        if (release) { Thread.sleep(1000); continue }
+                        val share = MicPolicy.shareWithTikTok(this)
+                        if (share != usingBuiltin) {
+                            rec.setPreferredDevice(if (share) MicPolicy.builtinMic(this) else null)
+                            usingBuiltin = share
+                            if (prefs.bool("diag_log")) AgentRunner.log(if (share)
+                                "🩺 TikTok terbuka — Nona mendengar lewat mic HP, soundcard untuk TikTok."
+                                else "🩺 Nona kembali memakai mic utama.")
+                            if (recording) { rec.stop(); recording = false }   // buka ulang supaya rute mic pindah
+                        }
+                        if (!recording) { rec.startRecording(); recording = true; engine.reset() }
+                    }
                     var got = 0
                     while (got < buf.size && engineOn) { val r = rec.read(buf, got, buf.size - got); if (r <= 0) break; got += r }
                     if (got < buf.size) continue

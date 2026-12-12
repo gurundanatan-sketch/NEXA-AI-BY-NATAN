@@ -111,7 +111,8 @@ class Prefs(context: Context) {
             "tt_on_share" to true,
             "tt_on_guest" to true,
             // --- Live TikTok: tetap bisa dipanggil & sutradara AI ---
-            "tt_keep_mic" to true,               // jendela kecil aksesibilitas agar mikrofon tetap terdengar saat live
+            "tt_keep_mic" to true,
+            "tt_mic_mode" to "hp",               // saat TikTok terbuka: hp = Nona pakai mic HP | lepas = Nona tidak mendengar | sama               // jendela kecil aksesibilitas agar mikrofon tetap terdengar saat live
             "tt_overlay_pos" to "kiri_bawah",    // kiri_bawah | kanan_bawah | kiri_atas | kanan_atas
             "tt_guest_quiet" to true,            // ada tamu naik → Nona diam otomatis, bangun hanya saat dipanggil
             "tt_guest_requiet_sec" to 20,        // setelah dipanggil saat ada tamu: diam lagi bila tidak ada obrolan

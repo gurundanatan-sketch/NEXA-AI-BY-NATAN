@@ -180,7 +180,10 @@ class LiveSession(
         resumeHandle = savedHandle(); resumed = resumeHandle != null; everReady = false; reconnectTries = 0; quiet = false; pendingQuiet = false; modelIdx = 0; quotaTries = 0
         oa = false   // suara Live selalu suara asli Gemini (Fish Audio sudah dihapus)
         if (oa) startVoiceWorker()
-        setupAudioRoute(true)
+        // Live TikTok + soundcard USB: Nona pakai mic HP & suara biasa (tanpa mode panggilan), soundcard untuk TikTok
+        tiktokShare = com.natan.nexa.wake.MicPolicy.shareWithTikTok(context)
+        if (tiktokShare) log("🎙️ TikTok terbuka — Nona mendengar lewat mic HP, soundcard tetap untuk siaran TikTok.")
+        else setupAudioRoute(true)
         startPlayer()
         authMode = goodMode
         connect()
@@ -198,7 +201,7 @@ class LiveSession(
         playQueue.clear()
         track?.run { try { stop() } catch (_: Exception) {}; release() }
         track = null
-        setupAudioRoute(false)
+        if (!tiktokShare) setupAudioRoute(false)
         scope.cancel()
         val why = LiveVoiceService.stopReason.ifBlank { "dihentikan Android / alasan tidak tercatat" }
         LiveVoiceService.stopReason = ""
@@ -359,6 +362,7 @@ class LiveSession(
     // Sesi lanjutan ("obrolan masih diingat") kadang tersambung tapi tidak pernah menjawab, terutama setelah
     // mode diam. Bila 8 detik setelah dipanggil / pengguna bicara tidak ada jawaban → mulai sesi baru.
     @Volatile private var netTries = 0
+    @Volatile private var tiktokShare = false
     @Volatile private var replyGot = false
     @Volatile private var askedAt = 0L
     @Volatile private var idleStarted = false
@@ -640,7 +644,7 @@ class LiveSession(
         val minBuf = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val chunkBytes = rate * 2 * CHUNK_MS / 1000
         val rec = AudioRecord(
-            MediaRecorder.AudioSource.VOICE_COMMUNICATION, rate,
+            if (tiktokShare) MediaRecorder.AudioSource.VOICE_RECOGNITION else MediaRecorder.AudioSource.VOICE_COMMUNICATION, rate,
             AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
             maxOf(minBuf, chunkBytes * 4)
         )
@@ -648,6 +652,7 @@ class LiveSession(
             log("GAGAL: mikrofon tidak bisa dibuka (izin mikrofon?)")
             return
         }
+        if (tiktokShare) com.natan.nexa.wake.MicPolicy.builtinMic(context)?.let { rec.setPreferredDevice(it) }
         // Simpan referensinya; kalau tidak, efek bisa dilepas oleh garbage collector.
         if (AcousticEchoCanceler.isAvailable())
             aec = AcousticEchoCanceler.create(rec.audioSessionId)?.also { it.setEnabled(true) }
@@ -714,7 +719,7 @@ class LiveSession(
         val minBuf = AudioTrack.getMinBufferSize(OUT_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val t = AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                .setUsage(if (tiktokShare) AudioAttributes.USAGE_ASSISTANT else AudioAttributes.USAGE_VOICE_COMMUNICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                 .build())
             .setAudioFormat(AudioFormat.Builder()
