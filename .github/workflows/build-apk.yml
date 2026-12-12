@@ -50,6 +50,15 @@ jobs:
           keytool -list -v -keystore "$NEXA_KEYSTORE_FILE" -storepass "$NEXA_KEYSTORE_PASSWORD" 2>/dev/null \
             | awk '/SHA1:/ && !a {print "NEXA_SHA1=" $2; a=1} /SHA256:/ && !b {print "NEXA_SHA256=" $2; b=1}' || true
 
+      - name: Model fitur pendengar "Halo Nona" (openWakeWord, ONNX + TFLite)
+        run: |
+          mkdir -p app/src/main/assets/wakeword
+          for f in melspectrogram.onnx embedding_model.onnx melspectrogram.tflite embedding_model.tflite; do
+            [ -s "app/src/main/assets/wakeword/$f" ] || curl -fsSL --retry 3 -o "app/src/main/assets/wakeword/$f" \
+              "https://github.com/dscripka/openWakeWord/releases/download/v0.5.1/$f" || echo "::warning::$f gagal diunduh"
+          done
+          ls -la app/src/main/assets/wakeword
+
       - name: Build APK (release, bertanda tangan)
         env:
           NEXA_KEYSTORE_PASSWORD: ${{ secrets.NEXA_KEYSTORE_PASSWORD }}

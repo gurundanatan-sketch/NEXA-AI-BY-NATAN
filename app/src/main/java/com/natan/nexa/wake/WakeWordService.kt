@@ -277,7 +277,7 @@ class WakeWordService : Service() {
         val pick = try { WakeChoice.pick(this) } catch (e: Exception) { null } ?: return false
         val (model, matcher) = pick
         val engine = try { WakeEngine(this) } catch (e: Exception) {
-            AgentRunner.log("🩺 Pendengar mandiri gagal dimuat (${e.message?.take(60)}), pakai pengenal Google."); return false
+            AgentRunner.log("🩺 Pendengar mandiri gagal dimuat (${e.message?.take(300)}), pakai pengenal Google."); return false
         }
         val min = AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val rec = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000, AudioFormat.CHANNEL_IN_MONO,
@@ -288,7 +288,7 @@ class WakeWordService : Service() {
         val distThr = matcher?.let { WakeChoice.distThr(it, sens) }
         val label = model?.phrase ?: matcher?.phrase ?: "?"
         if (prefs.bool("diag_log")) AgentRunner.log("🩺 Pendengar mandiri: \"$label\" (" +
-            (if (model != null) "model terlatih" else "rekaman pribadi") + ", tanpa bip) · kepekaan $sens")
+            (if (model != null) "model terlatih" else "rekaman pribadi") + ", tanpa bip, ${engine.backend}) · kepekaan $sens")
         engineOn = true
         Thread {
             val buf = ShortArray(WakeEngine.CHUNK)

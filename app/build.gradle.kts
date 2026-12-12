@@ -16,6 +16,8 @@ android {
         val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
         versionCode = 100 + run
         versionName = "9.0.$run"
+        // HP Android (ARM) saja → ukuran APK lebih kecil (ONNX Runtime, TFLite, ML Kit membawa pustaka native)
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
 
         // Alamat server NEXA dari GitHub Secrets (tools/setup_server.sh).
         fun secret(name: String) = "\"" + (System.getenv(name) ?: "").trim()
@@ -69,7 +71,7 @@ android {
         jvmTarget = "17"
     }
     androidResources {
-        noCompress += "tflite"   // model dibaca langsung (memory-mapped) dari assets
+        noCompress += listOf("tflite", "onnx")   // model dibaca langsung dari assets
     }
     packaging {
         jniLibs { pickFirsts += "**/libtensorflowlite_jni.so" }
@@ -99,4 +101,6 @@ dependencies {
     implementation("com.google.mlkit:face-detection:16.1.7")
     // Pendengar kata panggilan "Halo Nona" di HP (openWakeWord: melspectrogram + speech embedding)
     implementation("org.tensorflow:tensorflow-lite:2.16.1")
+    // Mesin utama pendengar: ONNX Runtime — model fitur yang SAMA dengan pelatihan di GitHub
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
 }

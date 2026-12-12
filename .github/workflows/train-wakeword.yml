@@ -81,7 +81,7 @@ jobs:
           mkdir -p app/src/main/assets/wakeword
           found=0
           for f in hasil/*/*.json; do [ -f "$f" ] && cp "$f" app/src/main/assets/wakeword/ && found=1; done
-          for f in melspectrogram.tflite embedding_model.tflite; do
+          for f in melspectrogram.onnx embedding_model.onnx melspectrogram.tflite embedding_model.tflite; do
             src="$(ls hasil/*/$f 2>/dev/null | head -1)"; [ -n "$src" ] && cp "$src" app/src/main/assets/wakeword/
           done
           [ "$found" = 1 ] || { echo "::error::Tidak ada model yang berhasil dilatih"; exit 1; }

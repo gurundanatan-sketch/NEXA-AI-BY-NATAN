@@ -435,7 +435,7 @@ def main():
         "phrase": phrase, "slug": slug, "threshold": round(best, 3), "recall": round(rec_, 4),
         "fa_per_hour": None if math.isnan(fa) else round(fa, 3), "user_recordings": len(rec_raw),
         "trained": time.strftime("%Y-%m-%d %H:%M"), "minutes": round((time.time() - t0) / 60, 1)})
-    for f in ("melspectrogram.tflite", "embedding_model.tflite"):
+    for f in FEAT_FILES:
         import shutil
         shutil.copy(os.path.join(fdir, f), os.path.join(a.out, f))
     log("selesai:", os.path.join(a.out, slug + ".json"))

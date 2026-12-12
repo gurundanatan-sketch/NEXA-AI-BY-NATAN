@@ -258,6 +258,16 @@ class LiveSession(
             if (webSocket !== ws) return
             if (retryAuth(response?.code ?: 0, t.message.orEmpty() + " " + response?.message.orEmpty())) return
             if (running.get() && everReady && reconnectTries < 6) { reconnect(); return }
+            // Internet sesaat putus sebelum tersambung (mis. pindah Wi-Fi/data) → coba lagi 3×
+            if (running.get() && !everReady && response == null && netTries < 3 &&
+                (t is java.net.UnknownHostException || t is java.net.ConnectException || t is java.net.SocketTimeoutException ||
+                    t is javax.net.ssl.SSLException)) {
+                netTries++
+                log("🩺 Internet putus (${t.javaClass.simpleName}), mencoba lagi ($netTries/3)…")
+                ws = null
+                Handler(Looper.getMainLooper()).postDelayed({ if (running.get() && ws == null) connect() }, 2500L * netTries)
+                return
+            }
             val why = when (response?.code) {
                 401 -> "Silakan login dulu di menu Akun."
                 402 -> "Live khusus Premium. Aktifkan di Akun → Langganan Premium."
@@ -348,6 +358,7 @@ class LiveSession(
     // ------------------------------------------------------------------ penjaga sesi lanjutan
     // Sesi lanjutan ("obrolan masih diingat") kadang tersambung tapi tidak pernah menjawab, terutama setelah
     // mode diam. Bila 8 detik setelah dipanggil / pengguna bicara tidak ada jawaban → mulai sesi baru.
+    @Volatile private var netTries = 0
     @Volatile private var replyGot = false
     @Volatile private var askedAt = 0L
     @Volatile private var idleStarted = false
