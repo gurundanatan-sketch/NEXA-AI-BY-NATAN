@@ -17,7 +17,7 @@
     $('#wakeModel').innerHTML = opts;
     $$('[data-wake]').forEach((el) => { const v = S()[el.dataset.wake]; if (v !== undefined) el.value = String(v); });
     if (![...$('#wakeModel').options].some((o) => o.selected && o.value === String(S().wake_model))) $('#wakeModel').value = 'auto';
-    $('#wakeActive').textContent = `Sedang dipakai: ${i.active || '-'}` + (i.engine ? '' : ' · Model pendengar belum ada di aplikasi — jalankan nona-latih di Termux.');
+    $('#wakeActive').textContent = `Sedang dipakai: ${i.active || '-'}` + (i.engine ? '' : ' · Model "Halo Nona" belum ada — sedang/akan dilatih otomatis saat nexa-update.');
     if (!$('#wakePhrase').value) $('#wakePhrase').value = p.phrase || `halo ${name}`;
     $('#wakeCount').textContent = `Rekaman: ${p.samples || 0}` + (p.ready ? ` · panggilan pribadi "${p.phrase}" siap (${p.count})` : '');
   }

@@ -43,7 +43,11 @@ for d in app/src/main/assets/wakeword wakeword/recordings; do
   if [ -d "$KEEP/$d" ]; then mkdir -p "$d"; cp -an "$KEEP/$d/." "$d/"; fi
 done
 chmod +x gradlew tools/*.sh pasang_update.sh 2>/dev/null || true
+# Rekaman "Simpan untuk pelatihan" dari aplikasi (Download/NonaPanggilan) ikut dikirim otomatis
+RECDIR="$HOME/storage/downloads/NonaPanggilan"
+if ls "$RECDIR"/*/*.wav >/dev/null 2>&1; then mkdir -p wakeword/recordings && cp -a "$RECDIR/." wakeword/recordings/; fi
 git add -A
+NEWREC="$(git diff --cached --name-only -- wakeword/recordings | sed -n 's#wakeword/recordings/\([^/]*\)/.*#\1#p' | sort -u | tr '_' ' ' | paste -sd, -)"
 if git -c user.name=Natan -c user.email=nexa@local commit -qm "NONA update $(date +%Y-%m-%d\ %H:%M)"; then
   git push -q origin main
   ok "terkirim"
@@ -80,4 +84,23 @@ say "4/4 Membuka layar pemasangan"
 echo "   Tekan PERBARUI / INSTALL. (Bila diminta izin 'instal aplikasi tak dikenal' untuk Termux, aktifkan lalu kembali.)"
 termux-open "$APK" 2>/dev/null || echo "   Buka manual: File Manager → Download → nexa_apk → ketuk file APK."
 echo
+# ------------------------------------------------------------------ pelatihan "Halo Nona" otomatis
+# Dilatih HANYA bila model belum ada di aplikasi, atau ada rekaman suara baru — supaya tidak boros kuota GitHub.
+TRAIN=""
+if [ ! -f app/src/main/assets/wakeword/index.json ]; then
+  TRAIN="halo nona, halo nexa, halo bima, halo sari, halo luna, halo jarvis"
+elif [ -n "$NEWREC" ]; then
+  TRAIN="$NEWREC"
+fi
+if [ -n "$TRAIN" ] && [ -f tools/latih_panggilan.sh ]; then
+  RUNNING="$(gh run list -R "$REPO" -w train-wakeword.yml -L 1 --json status -q '.[0].status' 2>/dev/null || true)"
+  if [ "$RUNNING" = "in_progress" ] || [ "$RUNNING" = "queued" ]; then
+    echo "ℹ️  Pelatihan kata panggilan sedang berjalan di GitHub. Setelah selesai, ketik nexa-update untuk memasang hasilnya."
+  else
+    echo "🎙️ Pasang dulu APK di atas. Termux lanjut otomatis melatih kata panggilan: $TRAIN"
+    echo "   (±30–90 menit — biarkan Termux terbuka; APK baru akan terbuka sendiri)"
+    bash tools/latih_panggilan.sh "$TRAIN"
+    exit 0
+  fi
+fi
 echo "✅ Selesai. Update berikutnya cukup ketik:  nexa-update  (atau nona-update)"

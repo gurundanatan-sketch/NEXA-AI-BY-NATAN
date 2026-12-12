@@ -95,7 +95,7 @@ object PersonalWake {
     fun build(ctx: Context, phrase: String): String {
         val files = samples(ctx)
         if (files.size < 4) return "Rekam minimal 4 contoh dulu (sekarang ${files.size})."
-        if (!WakeEngine.available(ctx)) return "Model pendengar belum ada di aplikasi ini. Jalankan nona-latih sekali di Termux."
+        if (!WakeEngine.available(ctx)) return "Model pendengar belum ada di aplikasi ini. Model dilatih otomatis saat nexa-update — tunggu sampai APK barunya terpasang."
         val engine = WakeEngine(ctx)
         val temps = files.map { template(engine, readPcm(it)) }.filter { it.size >= 3 }
         engine.close()
@@ -201,7 +201,7 @@ object PersonalWake {
                 ok++
             } catch (_: Exception) { }
         }
-        return "$ok rekaman disimpan di Download/$folder. Di Termux ketik: nona-latih \"$phrase\""
+        return "$ok rekaman disimpan di Download/$folder. Saat nexa-update berikutnya, rekaman ikut dikirim dan dilatih otomatis."
     }
 
     private fun wavHeader(dataLen: Int): ByteArray = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).apply {
