@@ -335,12 +335,41 @@ class LiveSession(
         val label = currentModel.removePrefix("gemini-").replace("-preview", "").replace('-', ' ')
         log(if (resumed) "✅ Lanjut ngobrol (obrolan sebelumnya masih diingat) · model $label" else "✅ Live tersambung · model $label. Silakan bicara (bisa menyela kapan saja).")
         if (currentModel != main) log("⚠️ Model utama ($main) sedang kena batas kuota, sementara memakai cadangan $label. Dicoba lagi otomatis setelah 1 jam.")
-        startIdleWatch()
+        if (!idleStarted) { idleStarted = true; startIdleWatch() }
         startMic()
+        replyGot = false; askedAt = 0L
+        if (resumed && (firstCommand.isNotBlank() || greet)) watchResumed()
         when {
             firstCommand.isNotBlank() -> sendUserText(firstCommand)
             greet -> sendUserText("[Pengguna baru saja memanggil namamu. Jawab sangat singkat, mis. 'Ya, ada apa?']")
         }
+    }
+
+    // ------------------------------------------------------------------ penjaga sesi lanjutan
+    // Sesi lanjutan ("obrolan masih diingat") kadang tersambung tapi tidak pernah menjawab, terutama setelah
+    // mode diam. Bila 8 detik setelah dipanggil / pengguna bicara tidak ada jawaban → mulai sesi baru.
+    @Volatile private var replyGot = false
+    @Volatile private var askedAt = 0L
+    @Volatile private var idleStarted = false
+
+    private fun watchResumed() {
+        askedAt = System.currentTimeMillis()
+        Handler(Looper.getMainLooper()).postDelayed({ checkResumed() }, 8000)
+    }
+
+    private fun checkResumed() {
+        if (!running.get() || !resumed || replyGot || askedAt == 0L) return
+        if (System.currentTimeMillis() - askedAt < 7500) return
+        log("🩺 Sesi lama tidak menjawab — memulai sesi baru (obrolan sebelumnya tidak diingat).")
+        prefs.put("live_resume", "")
+        resumeHandle = null; resumed = false; everReady = false
+        ready.set(false)
+        recorder?.run { try { stop() } catch (_: Exception) {}; release() }
+        recorder = null
+        val old = ws; ws = null
+        try { old?.close(1000, "fresh") } catch (_: Exception) {}
+        if (firstCommand.isBlank()) greet = true
+        connect()
     }
 
     private fun onTurnComplete() {
@@ -502,8 +531,10 @@ class LiveSession(
         msg.optJSONObject("serverContent")?.let { sc ->
             sc.optJSONObject("inputTranscription")?.optString("text")?.let {
                 userText.append(it); lastActivity = System.currentTimeMillis()
+                if (resumed && !replyGot && askedAt == 0L && it.isNotBlank()) watchResumed()
                 if (quiet) checkWakeFromQuiet(it)
             }
+            if (sc.has("modelTurn") || sc.has("outputTranscription")) replyGot = true
             if (!quiet) sc.optJSONObject("outputTranscription")?.optString("text")?.let {
                 modelText.append(it); lastActivity = System.currentTimeMillis()
                 if (oa) voiceFeed(it)
@@ -525,6 +556,7 @@ class LiveSession(
             if (sc.optBoolean("turnComplete", false)) onTurnComplete()
         }
 
+        if (msg.has("toolCall")) replyGot = true
         msg.optJSONObject("toolCall")?.optJSONArray("functionCalls")?.let { calls ->
             for (i in 0 until calls.length()) {
                 val fc = calls.getJSONObject(i)

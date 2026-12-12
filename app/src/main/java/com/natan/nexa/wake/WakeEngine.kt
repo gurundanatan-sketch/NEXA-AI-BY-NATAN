@@ -48,14 +48,19 @@ class WakeEngine(context: Context) {
     private var melOut3: Array<Array<FloatArray>> = emptyArray()
 
     init {
-        mel = Interpreter(map(context, "wakeword/melspectrogram.tflite"), Interpreter.Options().setNumThreads(1))
-        mel.resizeInput(0, intArrayOf(1, CHUNK + CTX))
-        mel.allocateTensors()
+        // XNNPACK dimatikan: delegasi itu gagal saat ukuran masukan diubah ("preparing tensor allocations")
+        mel = try {
+            Interpreter(map(context, "wakeword/melspectrogram.tflite"), Interpreter.Options().setNumThreads(1).setUseXNNPACK(false)).also {
+                it.resizeInput(0, intArrayOf(1, CHUNK + CTX)); it.allocateTensors()
+            }
+        } catch (e: Exception) { throw IllegalStateException("melspectrogram: ${e.message?.take(80)}") }
         val s = mel.getOutputTensor(0).shape()          // [1, 1, frames, 32] (atau [1, frames, 32])
         melRank = s.size
         if (melRank == 4) melOut4 = Array(s[0]) { Array(s[1]) { Array(s[2]) { FloatArray(s[3]) } } }
         else melOut3 = Array(s[0]) { Array(s[1]) { FloatArray(s[2]) } }
-        emb = Interpreter(map(context, "wakeword/embedding_model.tflite"), Interpreter.Options().setNumThreads(1))
+        emb = try {
+            Interpreter(map(context, "wakeword/embedding_model.tflite"), Interpreter.Options().setNumThreads(1).setUseXNNPACK(false))
+        } catch (e: Exception) { throw IllegalStateException("embedding: ${e.message?.take(80)}") }
         reset()
     }
 
