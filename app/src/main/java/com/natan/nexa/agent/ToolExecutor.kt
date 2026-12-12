@@ -131,8 +131,13 @@ class ToolExecutor(context: Context, private val log: (String) -> Unit) {
 
             // --- info & media ---
             "google_search" -> media.webSearch(a.getString("query"))
-            "alkitab" -> withContext(Dispatchers.IO) { Scripture.bible(a.getString("kitab"), a.optInt("pasal", 1),
-                a.optString("ayat"), a.optString("versi").ifBlank { prefs.str("bible_version") }) }
+            "alkitab" -> withContext(Dispatchers.IO) {
+                Scripture.imbError = ""
+                val r = Scripture.bible(a.getString("kitab"), a.optInt("pasal", 1),
+                    a.optString("ayat"), a.optString("versi").ifBlank { prefs.str("bible_version") })
+                if (Scripture.imbError.isNotBlank()) log("Alkitab IMB gagal: ${Scripture.imbError}")
+                r
+            }
             "quran" -> withContext(Dispatchers.IO) { Scripture.quran(a.getInt("surah"), a.optString("ayat"), a.optBoolean("tafsir")) }
             "cari_ayat_quran" -> withContext(Dispatchers.IO) { try { Scripture.quranSearch(a.getString("kata")) } catch (e: Exception) { "GAGAL: pencarian ayat tidak tersedia (${e.message?.take(60)})" } }
             "kamus_alkitab" -> withContext(Dispatchers.IO) {

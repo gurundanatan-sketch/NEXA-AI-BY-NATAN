@@ -82,7 +82,9 @@ sama dengan kata Allah. Sebut sumber tiap penjelasan. Bila ditanya perbedaan pen
         // cadangan: IMB/TB gagal → TB; versi lain → beri tahu agar dicari lewat google_search
         if (v != "tb") try {
             val t = tb(b, chapter, from, to)
-            if (t.isNotBlank()) return "$ref (Terjemahan Baru — ${VERSIONS[v] ?: v.uppercase()} sedang tidak bisa diambil):\n$t"
+            if (t.isNotBlank()) return "$ref (Terjemahan Baru — ${VERSIONS[v] ?: v.uppercase()} sedang tidak bisa diambil" +
+                (if (v == "imb" && imbError.isNotBlank()) "; alasan teknis: $imbError" else "") +
+                "). Katakan ke pengguna bahwa IMB sedang gagal diambil, lalu bacakan versi TB ini:\n$t"
         } catch (_: Exception) {}
         return "GAGAL: teks $ref tidak bisa diambil sekarang. Untuk versi ${v.uppercase()}, coba google_search " +
             "\"$ref ${VERSIONS[v] ?: v}\". Jangan mengutip dari ingatan — sampaikan jujur bila belum dapat."
@@ -95,25 +97,78 @@ sama dengan kata Allah. Sebut sumber tiap penjelasan. Bila ditanya perbedaan pen
         return a to minOf(maxOf(a, b), a + 30)
     }
 
+    /** Header seperti browser HP biasa — situs myimb.id (di balik Cloudflare) menolak pengenal aplikasi. */
+    private val BROWSER = mapOf(
+        "User-Agent" to "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+        "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language" to "id-ID,id;q=0.9,en;q=0.8")
+
+    /** Alasan teknis terakhir IMB gagal (untuk dibacakan/diperbaiki). */
+    @Volatile var imbError = ""
+
+    /** Nama kitab yang mungkin dipakai myimb.id: "1 Korintus", "1Korintus", "I Korintus". */
+    private fun imbNames(b: String): List<String> {
+        val m = Regex("^([123]) (.+)$").find(b) ?: return listOf(b)
+        val (n, rest) = m.destructured
+        val roman = mapOf("1" to "I", "2" to "II", "3" to "III")[n]
+        return listOf(b, "$n$rest", "$roman $rest")
+    }
+
+    private fun htmlText(h: String) = Html.fromHtml(h, Html.FROM_HTML_MODE_LEGACY).toString()
+        .replace('\u00A0', ' ').replace(Regex("[ \\t]+"), " ").trim()
+
     /** Indonesian Modern Bible dari myimb.id (halaman web → teks ayat). */
     private fun imb(b: String, chapter: Int, verses: String): String {
         val v = verses.replace(" ", "").replace("–", "-")
-        val url = "https://myimb.id/bible/?book=${enc(b)}&chapter=$chapter" + (if (v.isNotBlank()) "&verse=${enc(v)}" else "")
-        val html = get(url)
-            .replace(Regex("(?is)<(script|style|noscript|svg)[^>]*>.*?</\\1>"), " ")
-            .replace(Regex("(?i)<br\\s*/?>|</(p|div|li|h\\d|tr|section|article)>"), "\n")
-        val text = Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString()
-        val lines = text.lines().map { it.replace(' ', ' ').trim() }.filter { it.isNotBlank() }
-        // Ayat berada di antara kolom pencarian ("Cari Kata") dan "Baca Seluruh Pasal"/"Bagikan"
-        var start = lines.indexOfLast { it.contains("Cari Kata", true) }
-        if (start < 0) start = lines.indexOfFirst { it.startsWith("$b $chapter", true) }
-        var end = lines.indexOfFirst { it.contains("Baca Seluruh Pasal", true) }
-        if (end <= start) end = lines.indexOfFirst { it.equals("Bagikan", true) || it.startsWith("©") }
-        if (start < 0 || end <= start) return ""
+        var lastErr = ""
+        for (name in imbNames(b)) {
+            val url = "https://myimb.id/bible/?book=${enc(name)}&chapter=$chapter" + (if (v.isNotBlank()) "&verse=${enc(v)}" else "")
+            val raw = try { String(Http.get(url, BROWSER, 25_000)) } catch (e: Exception) {
+                lastErr = e.message?.take(80) ?: "tidak tersambung"; continue
+            }
+            if (raw.contains("cf-challenge", true) || raw.contains("Just a moment", true)) { lastErr = "diblokir pemeriksaan Cloudflare"; continue }
+            val body = imbBody(raw, name, chapter)
+            if (body.isNotBlank()) { imbError = ""; return body }
+            // Cadangan: teks ayat juga ada di meta description (untuk ayat tertentu)
+            if (v.isNotBlank()) imbMeta(raw)?.let { imbError = ""; return it }
+            lastErr = "teks ayat tidak ditemukan di halaman (kitab \"$name\")"
+        }
+        imbError = lastErr
+        return ""
+    }
+
+    private fun imbMeta(raw: String): String? {
+        val pats = listOf(
+            Regex("(?is)<meta[^>]+(?:property|name)=[\"'](?:og:description|description|twitter:description)[\"'][^>]*content=\"([^\"]{25,})\""),
+            Regex("(?is)<meta[^>]+content=\"([^\"]{25,})\"[^>]*(?:property|name)=[\"'](?:og:description|description|twitter:description)[\"']"))
+        for (p in pats) p.find(raw)?.groupValues?.get(1)?.let { c ->
+            val t = htmlText(c)
+            if (t.count { it == ' ' } > 4 && !t.contains("Dapatkan, Pelajari", true)) return t
+        }
+        return null
+    }
+
+    private fun imbBody(raw: String, name: String, chapter: Int): String {
+        val html = raw
+            .replace(Regex("(?is)<(script|style|noscript|svg|select|nav|footer)[^>]*>.*?</\\1>"), " ")
+            .replace(Regex("(?i)<br\\s*/?>|</(p|div|li|h\\d|tr|section|article|span|a|label)>"), "\n")
+        val lines = htmlText(html).lines().map { it.trim() }.filter { it.isNotBlank() }
+        // Awal: setelah kontrol pemilih terakhir ("Cari Kata", "Pilih", "Ketik", "Pasal", "Klik untuk mengganti ayat")
+        val isCtrl = { l: String -> l.contains("Cari Kata", true) || l.equals("Ketik", true) || l.equals("Pilih", true) ||
+            l.equals("Pasal", true) || l.contains("Klik untuk mengganti", true) }
+        val stop = lines.indexOfFirst { it.contains("Baca Seluruh Pasal", true) || it.equals("Bagikan", true) }
+            .let { if (it < 0) lines.size else it }
+        var start = (0 until stop).lastOrNull { isCtrl(lines[it]) } ?: -1
+        if (start < 0) start = lines.indexOfFirst { it.startsWith("$name $chapter", true) }
+        if (start < 0) return ""
+        // Akhir: baris sitasi "Kitab 3:16 (IMB)", "Baca Seluruh Pasal", atau "Bagikan"
+        val end = (start + 1 until lines.size).firstOrNull { i ->
+            val l = lines[i]
+            (l.contains("(IMB)") && l.contains("$chapter")) || l.contains("Baca Seluruh Pasal", true) || l.equals("Bagikan", true)
+        } ?: return ""
         val body = lines.subList(start + 1, end)
-            .joinToString(" ")
-            .replace(Regex("\\s+"), " ").trim()
-        // harus mengandung kalimat sungguhan
+            .filterNot { it.matches(Regex("[\\d\\s*]+")) && it.length > 3 }   // deretan nomor pasal
+            .joinToString(" ").replace(Regex("\\s+"), " ").trim()
         return if (body.length > 25 && body.count { it == ' ' } > 4) body.take(3500) else ""
     }
 
