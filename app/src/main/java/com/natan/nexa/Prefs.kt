@@ -4,7 +4,7 @@ import android.content.Context
 import org.json.JSONObject
 
 /**
- * Semua pengaturan NEXA disimpan di HP (SharedPreferences).
+ * Semua pengaturan NONA disimpan di HP (SharedPreferences).
  * UI (assets/web) membaca & menulis lewat toJson()/applyJson().
  * Kunci Gemini milik masing-masing pengguna disimpan di HP ini. Kunci TikTok (Euler Stream) & katalog
  * sound effect diambil dari Firebase milik pembuat aplikasi.
@@ -19,10 +19,18 @@ class Prefs(context: Context) {
         } catch (e: Exception) { "" }
         syncRoute()
         // v8.6: Alkitab bawaan diganti TB (sekali saja; pengguna tetap bisa memilih IMB lagi)
+        // v9.0: aplikasi berganti nama menjadi NONA AI BY NATAN — nama asisten & kata panggilan lama ikut diganti
+        if (!sp.getBoolean("mig_nona", false)) {
+            val e = sp.edit().putBoolean("mig_nona", true)
+            if (sp.getString("assistant_name", "Nexa").isNullOrBlank() || sp.getString("assistant_name", "Nexa") == "Nexa") e.putString("assistant_name", "Nona")
+            val ww = sp.getString("wake_words", "").orEmpty()
+            if (ww.isBlank() || ww.startsWith("nexa")) e.putString("wake_words", DEFAULTS["wake_words"] as String)
+            e.apply()
+        }
         if (!sp.getBoolean("mig_bible_tb", false)) sp.edit().putString("bible_version", "tb").putBoolean("mig_bible_tb", true).apply()
     }
 
-    /** Server pribadi NEXA (tools/setup_server.sh) + login + kode Premium. */
+    /** Server pribadi NONA (tools/setup_server.sh) + login + kode Premium. */
     fun syncRoute() {
         Route.server = str("server_url").trimEnd('/')
         Route.token = str("app_token")
@@ -37,8 +45,8 @@ class Prefs(context: Context) {
         val KEY_FIELDS = setOf("gemini_key", "tt_api_key")
         val DEFAULTS: Map<String, Any> = linkedMapOf(
             // --- Asisten ---
-            "assistant_name" to "Nexa",
-            "wake_words" to "nexa, neksa, nexsa, next a, nek sa, nexa ai",
+            "assistant_name" to "Nona",
+            "wake_words" to "halo nona, hallo nona, alo nona, helo nona, nona",
             "wake_enabled" to false,
             "wake_mute_beep" to true,
             "live_idle_sec" to 120,              // tidur otomatis setelah 2 menit tanpa obrolan (0 = tidak pernah)
@@ -71,7 +79,7 @@ class Prefs(context: Context) {
             "bible_version" to "tb",             // Alkitab bawaan: Terjemahan Baru (IMB tetap bisa dipilih)
             "live_resume" to "",                 // sesi Live terakhir: handle|waktu|model
             "sleep_wake" to false,                    // model Live yang kuotanya habis: "model@waktu" (dilewati 6 jam)
-            "live_silence_ms" to 300,             // jeda diam sebelum Nexa menjawab (ms)
+            "live_silence_ms" to 300,             // jeda diam sebelum Nona menjawab (ms)
             "live_model" to LIVE_DEFAULT,           // stabil & paling cepat; cadangan otomatis bila kuota habis
             "live_voice" to "Kore",
             // Suara Gemini otomatis: satu saklar, satu pilihan suara untuk semua (perintah, Live, video).
@@ -105,9 +113,12 @@ class Prefs(context: Context) {
             // --- Live TikTok: tetap bisa dipanggil & sutradara AI ---
             "tt_keep_mic" to true,               // jendela kecil aksesibilitas agar mikrofon tetap terdengar saat live
             "tt_overlay_pos" to "kiri_bawah",    // kiri_bawah | kanan_bawah | kiri_atas | kanan_atas
-            "tt_guest_quiet" to true,            // ada tamu naik → Nexa diam otomatis, bangun hanya saat dipanggil
+            "tt_guest_quiet" to true,            // ada tamu naik → Nona diam otomatis, bangun hanya saat dipanggil
             "tt_guest_requiet_sec" to 20,        // setelah dipanggil saat ada tamu: diam lagi bila tidak ada obrolan
-            "diag_log" to true,                  // catatan diagnosa (mic, pendengar "Nexa", alasan Live berhenti)
+            "wake_mode" to "auto",               // auto = pendengar mandiri bila ada model/rekaman, google = cara lama (ada bip)
+            "wake_model" to "auto",              // auto | personal | slug model (mis. halo_nona)
+            "wake_sens" to 3,                    // kepekaan panggilan 1 (ketat) – 5 (peka)
+            "diag_log" to true,                  // catatan diagnosa (mic, pendengar "Nona", alasan Live berhenti)
             "director_on" to false,              // sutradara AI
             "director_framing" to true,          // panduan posisi kamera kamu
             "director_guest_cam" to true,        // beri tahu tamu buka / tidak buka kamera
@@ -233,5 +244,5 @@ class Prefs(context: Context) {
     var sovitsLang: String get() = str("sovits_lang"); set(v) = put("sovits_lang", v)
     var backendUrl: String get() = str("backend_url").trimEnd('/'); set(v) = put("backend_url", v)
     var backendToken: String get() = str("backend_token"); set(v) = put("backend_token", v)
-    val assistantName: String get() = str("assistant_name").ifBlank { "Nexa" }
+    val assistantName: String get() = str("assistant_name").ifBlank { "Nona" }
 }

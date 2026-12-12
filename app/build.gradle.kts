@@ -15,7 +15,7 @@ android {
         // APK baru selalu bisa menimpa versi lama (dengan tanda tangan yang sama).
         val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
         versionCode = 100 + run
-        versionName = "8.0.$run"
+        versionName = "9.0.$run"
 
         // Alamat server NEXA dari GitHub Secrets (tools/setup_server.sh).
         fun secret(name: String) = "\"" + (System.getenv(name) ?: "").trim()
@@ -68,7 +68,11 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    androidResources {
+        noCompress += "tflite"   // model dibaca langsung (memory-mapped) dari assets
+    }
     packaging {
+        jniLibs { pickFirsts += "**/libtensorflowlite_jni.so" }
         resources { excludes += setOf("META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*") }
     }
     lint {
@@ -93,4 +97,6 @@ dependencies {
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     // Sutradara AI: deteksi wajah di HP (offline, tanpa kuota)
     implementation("com.google.mlkit:face-detection:16.1.7")
+    // Pendengar kata panggilan "Halo Nona" di HP (openWakeWord: melspectrogram + speech embedding)
+    implementation("org.tensorflow:tensorflow-lite:2.16.1")
 }

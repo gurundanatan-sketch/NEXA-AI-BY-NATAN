@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Menjalankan agen mode PERINTAH di scope sendiri (bukan scope Activity), supaya tugas
- * tetap berjalan ketika Nexa pindah ke belakang dan aplikasi lain terbuka.
+ * tetap berjalan ketika Nona pindah ke belakang dan aplikasi lain terbuka.
  * Juga mengumumkan telepon masuk & hasil tugas latar belakang.
  */
 object AgentRunner {
@@ -42,7 +42,7 @@ object AgentRunner {
 
     /** Umumkan lewat mode Live bila aktif, kalau tidak lewat TTS biasa. */
     fun announce(text: String) {
-        log("Nexa: $text")
+        log("Nona: $text")
         if (LiveVoiceService.session?.sendSystemNote(text) == true) return
         scope.launch { voice?.speak(text)?.let { log("Suara gagal: $it") } }
     }
@@ -68,7 +68,7 @@ object AgentRunner {
                     agent = a
                     a.run(text)
                 }
-                log("Nexa: $reply")
+                log("Nona: $reply")
                 v.speak(reply)?.let { log("Suara gagal: $it") }
             } catch (e: Exception) {
                 log("Error: ${e.message}")

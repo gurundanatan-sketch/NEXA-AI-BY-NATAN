@@ -14,7 +14,7 @@ import java.io.File
 /**
  * Pustaka pribadi: buku (PDF/TXT) milik pengguna sendiri yang ditambahkan dari HP-nya.
  * Teks diekstrak di HP lalu disimpan di penyimpanan internal aplikasi (tidak diunggah ke mana pun,
- * tidak ikut di APK). Nexa hanya membacanya saat pengguna bertanya tentang pandangan/pendapat
+ * tidak ikut di APK). Nona hanya membacanya saat pengguna bertanya tentang pandangan/pendapat
  * penulis buku tersebut (alat "pustaka_cari").
  */
 object Library {
@@ -133,7 +133,7 @@ object Library {
         synchronized(cache) { cache.remove(id) }
     }
 
-    /** Ringkasan isi pustaka untuk Nexa. */
+    /** Ringkasan isi pustaka untuk Nona. */
     fun describe(ctx: Context): String {
         val a = list(ctx)
         if (a.length() == 0) return "Pustaka pribadi masih kosong. Pengguna bisa menambah buku di Pengaturan → Pustaka pribadi."

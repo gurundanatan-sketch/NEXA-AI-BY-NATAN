@@ -1,0 +1,106 @@
+name: Latih kata panggilan (Halo Nona)
+
+# Dijalankan dari Termux:  nona-latih
+# atau dari tab Actions → "Latih kata panggilan" → Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      names:
+        description: "Kata panggilan, pisahkan dengan koma"
+        default: "halo nona, halo nexa, halo bima, halo sari, halo luna, halo jarvis"
+        required: true
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        env:
+          NAMES: ${{ inputs.names }}
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json, os
+          names = [n.strip().lower() for n in os.environ["NAMES"].split(",") if n.strip()]
+          print("matrix=" + json.dumps({"phrase": sorted(set(names))}))
+          EOF
+
+  train:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prep.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/nona_wake
+          key: nona-wake-cache-v1
+
+      - name: Pasang bahan (Piper TTS, openWakeWord, PyTorch CPU)
+        run: |
+          python -m pip install -q --upgrade pip
+          python -m pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q "piper-tts==1.2.0" "openwakeword==0.6.0" onnxruntime scipy numpy
+
+      - name: Latih "${{ matrix.phrase }}"
+        run: python wakeword/train.py --phrase "${{ matrix.phrase }}" --out out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wake-${{ strategy.job-index }}
+          path: out/*
+
+  publish:
+    needs: train
+    if: always() && needs.train.result != 'cancelled'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: hasil
+
+      - name: Masukkan model ke aplikasi
+        run: |
+          mkdir -p app/src/main/assets/wakeword
+          found=0
+          for f in hasil/*/*.json; do [ -f "$f" ] && cp "$f" app/src/main/assets/wakeword/ && found=1; done
+          for f in melspectrogram.tflite embedding_model.tflite; do
+            src="$(ls hasil/*/$f 2>/dev/null | head -1)"; [ -n "$src" ] && cp "$src" app/src/main/assets/wakeword/
+          done
+          [ "$found" = 1 ] || { echo "::error::Tidak ada model yang berhasil dilatih"; exit 1; }
+          python3 - <<'EOF'
+          import json, glob, os
+          out = []
+          for p in sorted(glob.glob("app/src/main/assets/wakeword/*.json")):
+              if p.endswith("index.json"): continue
+              m = json.load(open(p))
+              out.append({k: m.get(k) for k in ("phrase", "slug", "threshold", "recall", "fa_per_hour", "user_recordings", "trained")})
+              print(f"✓ {m['phrase']}: ambang {m['threshold']}, kena {m['recall']*100:.1f}%, salah bangun {m.get('fa_per_hour')}/jam")
+          json.dump({"models": out}, open("app/src/main/assets/wakeword/index.json", "w"), indent=1)
+          EOF
+
+      - name: Simpan ke repo & build APK baru
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "Nona Trainer"
+          git config user.email "nona-trainer@users.noreply.github.com"
+          git add app/src/main/assets/wakeword
+          git commit -m "Model kata panggilan: ${{ inputs.names }}" || { echo "tidak ada perubahan"; exit 0; }
+          git push
+          gh workflow run build-apk.yml --ref main

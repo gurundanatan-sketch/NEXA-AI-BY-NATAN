@@ -1,6 +1,10 @@
 package com.natan.nexa.wake
 
 import android.app.Service
+import android.annotation.SuppressLint
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -20,11 +24,11 @@ import com.natan.nexa.agent.AgentRunner
 import com.natan.nexa.live.LiveVoiceService
 
 /**
- * Pendengar WAKE WORD di latar belakang: ucapkan "Nexa" (atau nama asisten Anda)
- * dan NEXA langsung menyahut lewat mode Live — tanpa membuka aplikasi.
+ * Pendengar WAKE WORD di latar belakang: ucapkan "Nona" (atau nama asisten Anda)
+ * dan NONA langsung menyahut lewat mode Live — tanpa membuka aplikasi.
  *
  * Memakai pengenal suara bawaan Android (on-device bila tersedia) secara berulang.
- * Bisa juga langsung memberi perintah: "Nexa, buka YouTube".
+ * Bisa juga langsung memberi perintah: "Nona, buka YouTube".
  *
  * Catatan: ini bukan detektor hotword khusus berdaya-rendah seperti "Ok Google";
  * pemakaian baterai lebih tinggi. Untuk deteksi hotword sangat hemat, ganti dengan
@@ -42,9 +46,9 @@ class WakeWordService : Service() {
                 ContextCompat.startForegroundService(context, Intent(context, WakeWordService::class.java))
             } catch (e: Exception) {
                 // Android 12+ melarang memulai layanan mikrofon dari latar belakang tertentu
-                AgentRunner.log("🩺 ⚠️ Pendengar \"Nexa\" GAGAL menyala dari latar belakang (batasan Android: ${e.javaClass.simpleName}). " +
-                    "Ketuk notifikasi Nexa atau buka aplikasi sekali.")
-                Notifications.info(context, "NEXA siap dipanggil", "Ketuk untuk mengaktifkan pendengar \"Nexa\"")
+                AgentRunner.log("🩺 ⚠️ Pendengar \"Nona\" GAGAL menyala dari latar belakang (batasan Android: ${e.javaClass.simpleName}). " +
+                    "Ketuk notifikasi Nona atau buka aplikasi sekali.")
+                Notifications.info(context, "NONA siap dipanggil", "Ketuk untuk mengaktifkan pendengar \"Nona\"")
             }
         }
 
@@ -67,19 +71,15 @@ class WakeWordService : Service() {
         val type = if (Build.VERSION.SDK_INT >= 30) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0
         ServiceCompat.startForeground(this, Notifications.WAKE_ID,
             Notifications.ongoing(this, "Ucapkan \"${prefs.assistantName}\" untuk memanggil",
-                "NEXA AI siaga di latar belakang", null), type)
+                "NONA AI siaga di latar belakang", null), type)
         isRunning = true
         stopped = false
         if (recognizer == null) main.post { startListening() }
-        if (prefs.bool("diag_log")) {
-            AgentRunner.log("🩺 Pendengar \"${prefs.assistantName}\" menyala (pengenal suara " +
-                (if (Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) "Google di HP" else "Google") + ").")
-            diagStart = System.currentTimeMillis(); diagMaxRms = -100f; diagWarned = false
-        }
         return START_STICKY
     }
 
     override fun onDestroy() {
+        engineOn = false
         stopped = true
         isRunning = false
         main.removeCallbacksAndMessages(null)
@@ -97,6 +97,14 @@ class WakeWordService : Service() {
 
     private fun startListening() {
         if (stopped) return
+        if (engineOn) return
+        // Pendengar mandiri di HP (model "Halo Nona" / rekaman pribadi): tanpa bip, tanpa internet
+        if (startEngine()) return
+        if (prefs.bool("diag_log") && diagStart == 0L) {
+            AgentRunner.log("🩺 Pendengar \"${prefs.assistantName}\" menyala (pengenal suara " +
+                (if (Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) "Google di HP" else "Google") + ", ada bip).")
+            diagStart = System.currentTimeMillis(); diagMaxRms = -100f; diagWarned = false
+        }
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             AgentRunner.log("Wake word: pengenal suara tidak tersedia di HP ini (pasang/aktifkan Google app).")
             stopSelf(); return
@@ -115,8 +123,8 @@ class WakeWordService : Service() {
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
         }
-        // Saat live TikTok (jendela kecil Nexa tampil): Nexa merekam mikrofon sendiri lalu mengalirkannya
-        // ke pengenal suara, supaya Android membagi mikrofon (TikTok tetap dapat suara, Nexa juga).
+        // Saat live TikTok (jendela kecil Nona tampil): Nona merekam mikrofon sendiri lalu mengalirkannya
+        // ke pengenal suara, supaya Android membagi mikrofon (TikTok tetap dapat suara, Nona juga).
         stopOwnMic()
         if (Build.VERSION.SDK_INT >= 33 && com.natan.nexa.accessibility.NexaAccessibilityService.instance?.micOverlayShown == true)
             ownMicSource()?.let { fd ->
@@ -128,7 +136,7 @@ class WakeWordService : Service() {
         try { r.startListening(i) } catch (e: Exception) { restart(1500) }
     }
 
-    // ------------------------------------------------------------------ mikrofon milik Nexa (live TikTok)
+    // ------------------------------------------------------------------ mikrofon milik Nona (live TikTok)
     @Volatile private var ownRec: android.media.AudioRecord? = null
     private var ownPipe: Array<android.os.ParcelFileDescriptor>? = null
 
@@ -187,6 +195,7 @@ class WakeWordService : Service() {
     }
 
     private fun onWake(command: String) {
+        engineOn = false
         stopped = true
         recognizer?.destroy(); recognizer = null
         stopOwnMic()
@@ -194,7 +203,7 @@ class WakeWordService : Service() {
         val suffix = if (command.isNotBlank()) ": \"$command\"" else ""
         AgentRunner.log("👋 Dipanggil$suffix")
         // Dari luar aplikasi: Android membatasi mikrofon untuk layanan yang dimulai di latar belakang.
-        // Dengan izin "Tampil di atas aplikasi lain", Nexa membuka dirinya sebentar lalu kembali ke latar.
+        // Dengan izin "Tampil di atas aplikasi lain", Nona membuka dirinya sebentar lalu kembali ke latar.
         val overlayOk = android.os.Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(this)
         val liveTikTok = com.natan.nexa.accessibility.NexaAccessibilityService.instance?.micOverlayShown == true
         if (!com.natan.nexa.MainActivity.visible && overlayOk && !liveTikTok) {
@@ -206,7 +215,7 @@ class WakeWordService : Service() {
                 LiveVoiceService.start(this, greet = true, command = command)
             }
         } else {
-            if (!overlayOk) AgentRunner.log("Tips: izinkan \"Tampil di atas aplikasi lain\" agar Nexa selalu bisa dipanggil dari mana saja.")
+            if (!overlayOk) AgentRunner.log("Tips: izinkan \"Tampil di atas aplikasi lain\" agar Nona selalu bisa dipanggil dari mana saja.")
             LiveVoiceService.start(this, greet = true, command = command)
         }
         stopSelf()
@@ -219,9 +228,9 @@ class WakeWordService : Service() {
             if (rmsdB > diagMaxRms) diagMaxRms = rmsdB
             if (!diagWarned && diagStart > 0 && System.currentTimeMillis() - diagStart > 30_000) {
                 diagWarned = true
-                if (diagMaxRms < 1f) AgentRunner.log("🩺 ⚠️ Pendengar \"Nexa\" tidak menangkap suara apa pun selama 30 detik. " +
+                if (diagMaxRms < 1f) AgentRunner.log("🩺 ⚠️ Pendengar \"Nona\" tidak menangkap suara apa pun selama 30 detik. " +
                     "Mic yang dipakai pengenal suara Google mungkin mic HP, bukan mic headset/soundcard, atau mic sedang dipakai aplikasi lain.")
-                else AgentRunner.log("🩺 Pendengar \"Nexa\" menangkap suara (level ${"%.1f".format(diagMaxRms)} dB).")
+                else AgentRunner.log("🩺 Pendengar \"Nona\" menangkap suara (level ${"%.1f".format(diagMaxRms)} dB).")
             }
         }
         override fun onBufferReceived(buffer: ByteArray?) {}
@@ -251,13 +260,77 @@ class WakeWordService : Service() {
                 else -> {
                     if (prefs.bool("diag_log") && System.currentTimeMillis() - lastErrLog > 60_000) {
                         lastErrLog = System.currentTimeMillis()
-                        AgentRunner.log("🩺 Pendengar \"Nexa\" error: ${errName(error)}")
+                        AgentRunner.log("🩺 Pendengar \"Nona\" error: ${errName(error)}")
                     }
                     errorStreak++
                     restart((1000L * errorStreak).coerceAtMost(15_000))
                 }
             }
         }
+    }
+
+    // ------------------------------------------------------------------ pendengar mandiri (WakeEngine)
+    @Volatile private var engineOn = false
+
+    @SuppressLint("MissingPermission")
+    private fun startEngine(): Boolean {
+        val pick = try { WakeChoice.pick(this) } catch (e: Exception) { null } ?: return false
+        val (model, matcher) = pick
+        val engine = try { WakeEngine(this) } catch (e: Exception) {
+            AgentRunner.log("🩺 Pendengar mandiri gagal dimuat (${e.message?.take(60)}), pakai pengenal Google."); return false
+        }
+        val min = AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val rec = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000, AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT, maxOf(min, WakeEngine.CHUNK * 2 * 4))
+        if (rec.state != AudioRecord.STATE_INITIALIZED) { rec.release(); engine.close(); return false }
+        val sens = prefs.int("wake_sens").coerceIn(1, 5)
+        val modelThr = model?.let { WakeChoice.modelThr(it, sens) }
+        val distThr = matcher?.let { WakeChoice.distThr(it, sens) }
+        val label = model?.phrase ?: matcher?.phrase ?: "?"
+        if (prefs.bool("diag_log")) AgentRunner.log("🩺 Pendengar mandiri: \"$label\" (" +
+            (if (model != null) "model terlatih" else "rekaman pribadi") + ", tanpa bip) · kepekaan $sens")
+        engineOn = true
+        Thread {
+            val buf = ShortArray(WakeEngine.CHUNK)
+            var best = if (model != null) 0f else Float.MAX_VALUE
+            var bestAt = System.currentTimeMillis()
+            var woke = false
+            try {
+                rec.startRecording()
+                while (engineOn && !stopped) {
+                    var got = 0
+                    while (got < buf.size && engineOn) { val r = rec.read(buf, got, buf.size - got); if (r <= 0) break; got += r }
+                    if (got < buf.size) continue
+                    engine.feed(buf) ?: continue
+                    val hit = if (model != null) {
+                        val w = engine.window() ?: continue
+                        val s = model.score(w); if (s > best) best = s
+                        s >= modelThr!!
+                    } else {
+                        val d = matcher!!.distance(engine.embeddings); if (d < best) best = d
+                        d <= distThr!!
+                    }
+                    if (hit) { woke = true; break }
+                    // diagnosa: tiap 60 detik catat "hampir terpanggil" bila ada
+                    if (System.currentTimeMillis() - bestAt > 60_000) {
+                        if (prefs.bool("diag_log")) {
+                            val near = if (model != null) best >= modelThr!! * 0.5f else best <= distThr!! * 1.5f
+                            if (near) AgentRunner.log("🩺 👂 Hampir terpanggil: skor ${"%.2f".format(best)} (perlu " +
+                                (if (model != null) "≥ ${"%.2f".format(modelThr)}" else "≤ ${"%.2f".format(distThr)}") + ")")
+                        }
+                        best = if (model != null) 0f else Float.MAX_VALUE; bestAt = System.currentTimeMillis()
+                    }
+                }
+            } catch (e: Exception) {
+                AgentRunner.log("🩺 Pendengar mandiri berhenti: ${e.message?.take(80)}")
+            } finally {
+                try { rec.stop() } catch (_: Exception) {}
+                rec.release(); engine.close()
+                engineOn = false
+            }
+            if (woke) main.post { onWake("") }
+        }.apply { name = "nona-wake-engine"; isDaemon = true; start() }
+        return true
     }
 
     // ------------------------------------------------------------------ diagnosa

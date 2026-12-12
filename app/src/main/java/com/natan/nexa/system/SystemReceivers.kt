@@ -13,8 +13,8 @@ import com.natan.nexa.wake.Notifications
 import com.natan.nexa.wake.WakeWordService
 
 /**
- * Setelah HP dinyalakan ulang: coba aktifkan lagi pendengar "Nexa".
- * Android 14+ membatasi layanan mikrofon dari boot, jadi bila ditolak NEXA
+ * Setelah HP dinyalakan ulang: coba aktifkan lagi pendengar "Nona".
+ * Android 14+ membatasi layanan mikrofon dari boot, jadi bila ditolak NONA
  * menampilkan notifikasi "ketuk untuk mengaktifkan".
  */
 class BootReceiver : BroadcastReceiver() {
@@ -22,7 +22,7 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         if (!Prefs(context).bool("wake_enabled")) return
         if (Build.VERSION.SDK_INT >= 34) {
-            Notifications.info(context, "NEXA siap dipanggil", "Ketuk untuk mengaktifkan pendengar \"Nexa\" setelah restart")
+            Notifications.info(context, "NONA siap dipanggil", "Ketuk untuk mengaktifkan pendengar \"Nona\" setelah restart")
         } else {
             WakeWordService.start(context)
         }
@@ -39,7 +39,7 @@ class NexaTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        LiveVoiceService.toggle(applicationContext, "tombol Nexa di panel cepat")
+        LiveVoiceService.toggle(applicationContext, "tombol Nona di panel cepat")
         qsTile?.state = if (LiveVoiceService.isActive) Tile.STATE_INACTIVE else Tile.STATE_ACTIVE
         qsTile?.updateTile()
     }

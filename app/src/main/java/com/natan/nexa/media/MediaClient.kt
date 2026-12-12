@@ -18,7 +18,7 @@ import java.net.URL
 /**
  * - generateImage(): langsung dari HP ke Gemini (Nano Banana 2, gemini-3.1-flash-image)
  * - webSearch(): Google Search grounding untuk info terkini
- * Hasil gambar/video disimpan ke Galeri (Pictures/Nexa, Movies/Nexa).
+ * Hasil gambar/video disimpan ke Galeri (Pictures/Nona, Movies/Nona).
  */
 class MediaClient(
     private val context: Context,
@@ -31,14 +31,14 @@ class MediaClient(
     companion object {
         private const val API = "https://generativelanguage.googleapis.com/v1beta"
 
-        /** Simpan ke Galeri (Pictures/NEXA atau Movies/NEXA). */
+        /** Simpan ke Galeri (Pictures/NONA atau Movies/NONA). */
         fun saveToGallery(context: Context, bytes: ByteArray, name: String, mime: String, isVideo: Boolean) {
             if (Build.VERSION.SDK_INT >= 29) {
                 val values = ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, name)
                     put(MediaStore.MediaColumns.MIME_TYPE, mime)
                     put(MediaStore.MediaColumns.RELATIVE_PATH,
-                        (if (isVideo) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES) + "/NEXA")
+                        (if (isVideo) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES) + "/NONA")
                 }
                 val collection = if (isVideo) MediaStore.Video.Media.EXTERNAL_CONTENT_URI
                 else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
@@ -130,7 +130,7 @@ class MediaClient(
     }
 
     private fun enc(q: String) = java.net.URLEncoder.encode(q.trim(), "UTF-8")
-    private val UA = mapOf("User-Agent" to "NEXA-AI/8 (Android; asisten tunanetra)")
+    private val UA = mapOf("User-Agent" to "NONA-AI/8 (Android; asisten tunanetra)")
 
     /** DuckDuckGo Instant Answer (gratis, tanpa kunci). */
     private fun duckDuckGo(q: String): String {
@@ -167,7 +167,7 @@ class MediaClient(
         val name = "nexa_${System.currentTimeMillis()}.$ext"
         val bytes = Base64.decode(b64, Base64.DEFAULT)
         saveToGallery(bytes, name, mime, isVideo = false)
-        "OK: gambar disimpan di Galeri (Pictures/NEXA/$name)"
+        "OK: gambar disimpan di Galeri (Pictures/NONA/$name)"
     }
 
     /** Perkaya prompt singkat menjadi prompt fotografi detail. */

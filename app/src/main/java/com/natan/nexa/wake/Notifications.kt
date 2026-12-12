@@ -11,7 +11,7 @@ import androidx.core.app.NotificationCompat
 import com.natan.nexa.MainActivity
 import com.natan.nexa.R
 
-/** Kanal & notifikasi NEXA (layanan latar belakang wajib menampilkan notifikasi). */
+/** Kanal & notifikasi NONA (layanan latar belakang wajib menampilkan notifikasi). */
 object Notifications {
     const val CHANNEL = "nexa_bg"
     const val LIVE_ID = 42
@@ -24,7 +24,7 @@ object Notifications {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL, "NEXA latar belakang", NotificationManager.IMPORTANCE_LOW)
+                NotificationChannel(CHANNEL, "NONA latar belakang", NotificationManager.IMPORTANCE_LOW)
             )
         }
     }

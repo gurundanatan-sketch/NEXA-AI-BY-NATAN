@@ -10,8 +10,8 @@ import com.natan.nexa.wake.WakeWordService
 
 /**
  * Pendamping saat live TikTok:
- *  - jendela kecil aksesibilitas agar Nexa tetap bisa mendengar panggilan walau TikTok memakai mikrofon
- *  - mode tamu: ada tamu naik → Nexa diam otomatis (tanpa kuota), hanya bangun saat dipanggil,
+ *  - jendela kecil aksesibilitas agar Nona tetap bisa mendengar panggilan walau TikTok memakai mikrofon
+ *  - mode tamu: ada tamu naik → Nona diam otomatis (tanpa kuota), hanya bangun saat dipanggil,
  *    lalu diam lagi bila sudah tidak dibutuhkan
  *  - menyalakan sutradara AI bila diaktifkan
  */
@@ -33,7 +33,7 @@ object LiveCompanion {
         val p = Prefs(ctx)
         refreshOverlay(ctx)
         if (p.bool("director_on")) Director.start(ctx)
-        // Supaya bisa dipanggil selama live, pastikan pendengar "Nexa" menyala bila Live sedang tidak aktif
+        // Supaya bisa dipanggil selama live, pastikan pendengar "Nona" menyala bila Live sedang tidak aktif
         if (p.bool("tt_guest_quiet") && !LiveVoiceService.isActive && !WakeWordService.isRunning) WakeWordService.start(ctx)
     }
 
@@ -51,7 +51,7 @@ object LiveCompanion {
         val svc = NexaAccessibilityService.instance
         if (svc == null) {
             if (liveConnected && p.bool("tt_keep_mic"))
-                AgentRunner.log("Tips live: nyalakan Aksesibilitas Nexa supaya Nexa tetap bisa dipanggil selama live TikTok.")
+                AgentRunner.log("Tips live: nyalakan Aksesibilitas Nona supaya Nona tetap bisa dipanggil selama live TikTok.")
             return
         }
         if (liveConnected && p.bool("tt_keep_mic")) svc.showMicOverlay(p.str("tt_overlay_pos")) else svc.hideMicOverlay()
@@ -86,9 +86,9 @@ object LiveCompanion {
         val who = if (name.isNotBlank()) "$name naik ke live" else "Ada tamu di live"
         val session = LiveVoiceService.session
         if (session != null) {
-            session.quietNow("🤫 $who — Nexa diam dulu (tanpa kuota). Panggil \"${p.assistantName}\" kalau butuh.")
+            session.quietNow("🤫 $who — Nona diam dulu (tanpa kuota). Panggil \"${p.assistantName}\" kalau butuh.")
         } else {
-            AgentRunner.log("🤫 $who — Nexa siaga diam. Panggil \"${p.assistantName}\" kalau butuh.")
+            AgentRunner.log("🤫 $who — Nona siaga diam. Panggil \"${p.assistantName}\" kalau butuh.")
             if (!WakeWordService.isRunning) WakeWordService.start(ctx)
         }
     }

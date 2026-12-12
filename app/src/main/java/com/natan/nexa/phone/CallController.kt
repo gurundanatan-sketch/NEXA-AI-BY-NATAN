@@ -14,7 +14,7 @@ import com.natan.nexa.notify.NexaNotificationListener
  * 1) Coba tombol pada notifikasi telepon (paling kompatibel di Android baru).
  * 2) Cadangan: TelecomManager (butuh izin ANSWER_PHONE_CALLS).
  *
- * Catatan: InCallService penuh hanya bisa dipakai jika Nexa dijadikan
+ * Catatan: InCallService penuh hanya bisa dipakai jika Nona dijadikan
  * aplikasi Telepon bawaan — tidak dipakai di sini.
  */
 class CallController(private val context: Context) {
@@ -30,7 +30,7 @@ class CallController(private val context: Context) {
     fun answer(): String {
         if (NexaNotificationListener.instance?.pressCallAction(answer = true) == true)
             return "OK: telepon diangkat"
-        if (!hasPermission()) return "GAGAL: izin 'Telepon' belum diberikan ke Nexa"
+        if (!hasPermission()) return "GAGAL: izin 'Telepon' belum diberikan ke Nona"
         return try {
             telecom.acceptRingingCall()
             "OK: telepon diangkat"
@@ -44,7 +44,7 @@ class CallController(private val context: Context) {
     fun reject(): String {
         if (NexaNotificationListener.instance?.pressCallAction(answer = false) == true)
             return "OK: telepon ditolak"
-        if (!hasPermission()) return "GAGAL: izin 'Telepon' belum diberikan ke Nexa"
+        if (!hasPermission()) return "GAGAL: izin 'Telepon' belum diberikan ke Nona"
         if (Build.VERSION.SDK_INT < 28) return "GAGAL: menolak telepon butuh Android 9+"
         return try {
             if (telecom.endCall()) "OK: telepon ditolak/diakhiri" else "GAGAL: tidak ada telepon"

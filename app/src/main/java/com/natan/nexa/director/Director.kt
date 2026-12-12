@@ -117,12 +117,12 @@ object Director {
     private suspend fun tick(ctx: Context) {
         val p = Prefs(ctx)
         val svc = NexaAccessibilityService.instance
-        if (svc == null) { once("noacc", ctx, "Sutradara AI butuh Aksesibilitas Nexa menyala."); return }
+        if (svc == null) { once("noacc", ctx, "Sutradara AI butuh Aksesibilitas Nona menyala."); return }
         if (Build.VERSION.SDK_INT < 30) { once("sdk", ctx, "Sutradara AI butuh Android 11 atau lebih baru."); return }
         val pkg = svc.foregroundPackage()
         if (TIKTOK.none { it in pkg }) return
         val shot = svc.screenshot()
-        if (shot == null) { once("noshot", ctx, "Sutradara AI belum bisa melihat layar. Matikan lalu nyalakan lagi Aksesibilitas Nexa."); return }
+        if (shot == null) { once("noshot", ctx, "Sutradara AI belum bisa melihat layar. Matikan lalu nyalakan lagi Aksesibilitas Nona."); return }
         val img = scaled(shot, 480); if (img !== shot) shot.recycle()
         if (isBlack(img)) { once("black", ctx, "TikTok menutup tangkapan layar, jadi sutradara tidak bisa melihat kamera."); img.recycle(); return }
 
@@ -371,9 +371,9 @@ object Director {
 
     // ------------------------------------------------------------------ cek sekarang (perintah suara / tombol)
     suspend fun checkNow(ctx: Context, speak: Boolean): String {
-        val svc = NexaAccessibilityService.instance ?: return "Aksesibilitas Nexa belum menyala, jadi aku belum bisa melihat layar."
+        val svc = NexaAccessibilityService.instance ?: return "Aksesibilitas Nona belum menyala, jadi aku belum bisa melihat layar."
         if (Build.VERSION.SDK_INT < 30) return "Fitur ini butuh Android 11 atau lebih baru."
-        val shot = svc.screenshot() ?: return "Aku belum bisa mengambil tangkapan layar. Coba matikan lalu nyalakan lagi Aksesibilitas Nexa."
+        val shot = svc.screenshot() ?: return "Aku belum bisa mengambil tangkapan layar. Coba matikan lalu nyalakan lagi Aksesibilitas Nona."
         val img = scaled(shot, 480); if (img !== shot) shot.recycle()
         if (isBlack(img)) { img.recycle(); return "Layarnya gelap atau ditutup aplikasi, jadi kamera tidak terlihat." }
         val parts = mutableListOf<String>()

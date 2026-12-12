@@ -1,4 +1,4 @@
-# NEXA AI BY NATAN
+# NONA AI BY NATAN
 
 Asisten AI untuk Android, dibuat oleh dan untuk tunanetra. NEXA bisa **ngobrol real-time dua arah (dan disela)**,
 **dipanggil dengan menyebut namanya**, **mengendalikan HP**, **membaca & membalas chat**, **mengurus telepon**,
@@ -295,3 +295,18 @@ Wrapper Gradle di repo ini adalah wrapper resmi (`gradlew`, `gradlew.bat`, `grad
   (posisi, jarak, miring, menoleh, cahaya; tanpa kuota). Kamera tamu: wajah bergerak antar-tangkapan = kamera menyala
   (di HP). Rokok/vape: HP mencari gerakan di sekitar mulut/dagu; Gemini vision hanya untuk memastikan (curiga, jumlah
   tamu berkamera berubah, atau pemeriksaan rutin `director_sweep_min`) → suara + getar.
+
+
+## v9.0 — NONA AI BY NATAN, panggilan "Halo Nona" tanpa bip
+- Nama aplikasi & asisten: **NONA AI BY NATAN / Nona** (paket tetap `com.natan.nexa` agar update & login tetap jalan).
+  Pengguna lama dengan nama "Nexa" otomatis diganti; kata panggilan bawaan "halo nona" (+ "nona" untuk cara lama).
+- **Pendengar mandiri** (`wake/WakeEngine.kt`): openWakeWord di HP (melspectrogram.tflite + embedding_model.tflite →
+  MLP hasil pelatihan). Tanpa bip, tanpa internet, mikrofon milik Nona sendiri (cocok dengan jendela kecil saat live).
+- **Pelatihan di GitHub** (`.github/workflows/train-wakeword.yml`, `wakeword/train.py`): suara buatan Piper (904+ pembicara,
+  logat Indonesia lewat fonem espeak "id") + rekaman pengguna (`wakeword/recordings/<slug>/`) + negatif (kata mirip,
+  kalimat Indonesia, potongan panggilan, bising, fitur umum openWakeWord). Hasil → `app/src/main/assets/wakeword/`,
+  lalu build APK otomatis. Termux: `nona-latih` (atau `nona-latih "halo nona"`).
+- **Rekaman pribadi** (`wake/PersonalWake.kt`): rekam 6–10×, dicocokkan dengan DTW pada speech embedding — untuk nama
+  asisten yang belum dilatih. Bisa diekspor ke Download/NonaPanggilan untuk pelatihan GitHub.
+- Tombol kembali: menutup yang terakhir dibuka (bagian lipat → kategori → halaman sebelumnya → Beranda).
+- `pasang_update.sh` menyimpan model & rekaman hasil pelatihan saat update.

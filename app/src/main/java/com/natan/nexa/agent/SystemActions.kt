@@ -101,7 +101,7 @@ class SystemActions(private val context: Context) {
 
     /**
      * Sejak Android 10 aplikasi biasa tidak boleh menyalakan/mematikan Wi-Fi
-     * sendiri, jadi Nexa membuka panel pengaturannya, lalu agen mengklik toggle.
+     * sendiri, jadi Nona membuka panel pengaturannya, lalu agen mengklik toggle.
      */
     fun openSettings(panel: String): String {
         val action = when (panel) {
@@ -155,7 +155,7 @@ class SystemActions(private val context: Context) {
     // ------------------------------------------------------------ fitur pendukung
     fun copyText(text: String): String {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        cm.setPrimaryClip(ClipData.newPlainText("NEXA", text))
+        cm.setPrimaryClip(ClipData.newPlainText("NONA", text))
         return "OK: teks disalin ke papan klip"
     }
 
@@ -163,7 +163,7 @@ class SystemActions(private val context: Context) {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val clip = cm.primaryClip
         val t = if (clip != null && clip.itemCount > 0) clip.getItemAt(0).coerceToText(context)?.toString() else null
-        return if (t.isNullOrBlank()) "Papan klip kosong (Android 10+ hanya mengizinkan saat NEXA terbuka)"
+        return if (t.isNullOrBlank()) "Papan klip kosong (Android 10+ hanya mengizinkan saat NONA terbuka)"
         else "PAPAN KLIP: ${t.take(3000)}"
     }
 

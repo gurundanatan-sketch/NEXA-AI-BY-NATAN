@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================
-#  NEXA AI BY NATAN — UPDATE SATU PERINTAH (Termux)
+#  NONA AI BY NATAN — UPDATE SATU PERINTAH (Termux)
 #  Kirim kode ke GitHub → tunggu build APK → unduh → buka layar pasang.
 #
 #  Pertama kali:  unzip -o ~/storage/downloads/NEXA-AI-BY-NATAN-v8.0.1.zip -d ~/.nexa_tmp && bash ~/.nexa_tmp/*/pasang_update.sh
@@ -18,6 +18,11 @@ ok()  { printf '   \033[1;32m✓\033[0m %s\n' "$*"; }
 # Pasang perintah pintas "nexa-update" (sekali saja, diperbarui tiap update)
 if [ -f "$SRC/tools/nexa_update.sh" ] && [ -n "$PREFIX" ]; then
   cp "$SRC/tools/nexa_update.sh" "$PREFIX/bin/nexa-update" && chmod +x "$PREFIX/bin/nexa-update"
+  cp "$SRC/tools/nexa_update.sh" "$PREFIX/bin/nona-update" && chmod +x "$PREFIX/bin/nona-update"
+fi
+# Perintah pelatihan kata panggilan "Halo Nona": nona-latih
+if [ -f "$SRC/tools/latih_panggilan.sh" ] && [ -n "$PREFIX" ]; then
+  cp "$SRC/tools/latih_panggilan.sh" "$PREFIX/bin/nona-latih" && chmod +x "$PREFIX/bin/nona-latih"
 fi
 
 [ "$SRC" = "$DEST" ] && { echo "✗ Jalankan dari folder hasil ekstrak zip, bukan dari folder repo."; exit 1; }
@@ -26,12 +31,20 @@ say "1/4 Mengirim kode baru ke GitHub"
 if [ ! -d "$DEST/.git" ]; then gh repo clone "$REPO" "$DEST"; fi
 cd "$DEST"
 git pull -q --rebase origin main || true
+# Simpan hasil pelatihan kata panggilan & rekaman suara (dibuat di GitHub/HP, tidak ada di zip)
+KEEP="$HOME/.nona_keep"; rm -rf "$KEEP"; mkdir -p "$KEEP"
+for d in app/src/main/assets/wakeword wakeword/recordings; do
+  [ -d "$d" ] && mkdir -p "$KEEP/$(dirname "$d")" && cp -a "$d" "$KEEP/$d"
+done
 # hapus kode lama (kecuali .git) supaya file yang sudah tidak dipakai ikut terhapus
 find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -a "$SRC/." "$DEST/"
+for d in app/src/main/assets/wakeword wakeword/recordings; do
+  if [ -d "$KEEP/$d" ]; then mkdir -p "$d"; cp -an "$KEEP/$d/." "$d/"; fi
+done
 chmod +x gradlew tools/*.sh pasang_update.sh 2>/dev/null || true
 git add -A
-if git -c user.name=Natan -c user.email=nexa@local commit -qm "NEXA update $(date +%Y-%m-%d\ %H:%M)"; then
+if git -c user.name=Natan -c user.email=nexa@local commit -qm "NONA update $(date +%Y-%m-%d\ %H:%M)"; then
   git push -q origin main
   ok "terkirim"
   NEW=1
@@ -67,4 +80,4 @@ say "4/4 Membuka layar pemasangan"
 echo "   Tekan PERBARUI / INSTALL. (Bila diminta izin 'instal aplikasi tak dikenal' untuk Termux, aktifkan lalu kembali.)"
 termux-open "$APK" 2>/dev/null || echo "   Buka manual: File Manager → Download → nexa_apk → ketuk file APK."
 echo
-echo "✅ Selesai. Update berikutnya cukup ketik:  nexa-update"
+echo "✅ Selesai. Update berikutnya cukup ketik:  nexa-update  (atau nona-update)"

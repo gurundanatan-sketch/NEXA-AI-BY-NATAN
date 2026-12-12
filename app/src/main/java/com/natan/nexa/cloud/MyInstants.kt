@@ -31,7 +31,7 @@ object MyInstants {
 
     fun search(query: String): JSONArray {
         val url = "$BASE/en/search/?name=" + URLEncoder.encode(query.trim(), "UTF-8")
-        val html = String(Http.get(url, mapOf("User-Agent" to "Mozilla/5.0 (Linux; Android 14) NEXA-AI"), 25_000))
+        val html = String(Http.get(url, mapOf("User-Agent" to "Mozilla/5.0 (Linux; Android 14) NONA-AI"), 25_000))
         return parse(html)
     }
 }

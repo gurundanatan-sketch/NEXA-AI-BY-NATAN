@@ -122,7 +122,7 @@ object Tools {
         .put(fn("read_notes", "Baca catatan yang tersimpan."))
         .put(fn("device_info", "Info baterai, RAM, penyimpanan, dan tipe HP."))
         // --- TikTok Live ---
-        .put(fn("tiktok_connect", "Sambungkan NEXA ke live TikTok (akun harus sedang live).",
+        .put(fn("tiktok_connect", "Sambungkan NONA ke live TikTok (akun harus sedang live).",
             JSONObject().put("username", str("Username TikTok tanpa @")), listOf("username")))
         .put(fn("tiktok_disconnect", "Putuskan dari live TikTok."))
         .put(fn("sutradara", "Sutradara AI untuk live TikTok: 'cek' = lihat layar sekarang dan laporkan posisi pengguna di kamera (pas/geser/dekat/jauh/cahaya) serta tamu (buka kamera atau tidak, merokok atau tidak); 'nyalakan'/'matikan' = pantau otomatis.",

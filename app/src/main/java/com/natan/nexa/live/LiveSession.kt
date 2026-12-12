@@ -54,8 +54,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * - Deteksi suara (VAD) & penyelaan (barge-in) dilakukan otomatis oleh server Live API:
  *   saat pengguna bicara di tengah jawaban, server mengirim `interrupted` → antrean audio dibuang.
- * - AcousticEchoCanceler + mode komunikasi mencegah Nexa "mendengar" suaranya sendiri.
- *   Kalau HP Anda echo-nya parah, matikan "barge-in" di pengaturan (mic dibisukan saat Nexa bicara).
+ * - AcousticEchoCanceler + mode komunikasi mencegah Nona "mendengar" suaranya sendiri.
+ *   Kalau HP Anda echo-nya parah, matikan "barge-in" di pengaturan (mic dibisukan saat Nona bicara).
  */
 class LiveSession(
     private val context: Context,
@@ -98,7 +98,7 @@ class LiveSession(
         scope.launch {
             val key = prefs.geminiApiKey
             if (key == com.natan.nexa.Route.SERVER) {
-                // Lewat server NEXA: kunci Gemini ada di server, bukan di HP.
+                // Lewat server NONA: kunci Gemini ada di server, bukan di HP.
                 prefs.syncRoute()
                 val b = Request.Builder().url("${com.natan.nexa.Route.wsBase()}/gemini-ws")
                 com.natan.nexa.Route.authHeaders().forEach { (k, v) -> b.header(k, v) }
@@ -155,7 +155,7 @@ class LiveSession(
     }
     @Volatile private var everReady = false
     @Volatile private var reconnectTries = 0
-    // Mode diam: Nexa tidak bersuara sampai dipanggil lagi.
+    // Mode diam: Nona tidak bersuara sampai dipanggil lagi.
     @Volatile private var quiet = false
     @Volatile private var pendingQuiet = false
     private val recentHeard = StringBuilder()
@@ -167,7 +167,7 @@ class LiveSession(
 
     // ------------------------------------------------------------------ START / STOP
 
-    /** greet = true bila dipicu wake word: NEXA langsung menyahut. */
+    /** greet = true bila dipicu wake word: NONA langsung menyahut. */
     private var greet = false
     private var firstCommand = ""
     @Volatile private var lastActivity = System.currentTimeMillis()
@@ -217,7 +217,7 @@ class LiveSession(
         return send(JSONObject().put("realtimeInput", JSONObject().put("text", text)))
     }
 
-    /** Info sistem (telepon masuk, video selesai) yang harus disampaikan Nexa. */
+    /** Info sistem (telepon masuk, video selesai) yang harus disampaikan Nona. */
     fun sendSystemNote(note: String): Boolean =
         sendUserText("[INFO SISTEM, sampaikan ke pengguna dengan natural] $note")
 
@@ -349,7 +349,7 @@ class LiveSession(
         flushTranscripts("")
         if (pendingQuiet) {
             pendingQuiet = false
-            sleep("🤫 Nexa diam (tanpa kuota). Panggil \"${prefs.assistantName}\" untuk ngobrol lagi — obrolan tetap diingat.")
+            sleep("🤫 Nona diam (tanpa kuota). Panggil \"${prefs.assistantName}\" untuk ngobrol lagi — obrolan tetap diingat.")
         }
     }
 
@@ -437,7 +437,7 @@ class LiveSession(
             "udah selesai", "sudah selesai", "balik lagi", "ayo ngobrol")
         if (names.any { it in heard } || phrases.any { it in heard }) {
             quiet = false; pendingQuiet = false; recentHeard.clear()
-            log("🔊 Nexa aktif lagi.")
+            log("🔊 Nona aktif lagi.")
             sendUserText("[INFO SISTEM] Pengguna memanggilmu lagi / sudah selesai bicara dengan orang lain. " +
                 "Sapa super singkat dengan gaya santai lalu lanjutkan obrolan.")
         }
@@ -451,7 +451,7 @@ class LiveSession(
     private fun sleep(message: String) {
         if (!running.get()) return
         log(message)
-        prefs.put("sleep_wake", true)   // LiveVoiceService menyalakan pendengar "Nexa" setelah Live berhenti
+        prefs.put("sleep_wake", true)   // LiveVoiceService menyalakan pendengar "Nona" setelah Live berhenti
         LiveVoiceService.stopReason = "mode diam / tidur"
         stopFromCallback()
     }
@@ -472,7 +472,7 @@ class LiveSession(
             // Live memanggil alat google_search → aplikasi yang mencarikan (2.5 Flash → Wikipedia/DuckDuckGo).
             .put("tools", JSONArray()
                 .put(JSONObject().put("functionDeclarations", Tools.declarations(forLive = true))))
-            // Respons cepat: Nexa langsung menjawab begitu kamu berhenti bicara (jeda bisa diatur, bawaan 0,3 detik)
+            // Respons cepat: Nona langsung menjawab begitu kamu berhenti bicara (jeda bisa diatur, bawaan 0,3 detik)
             .put("realtimeInputConfig", JSONObject().put("automaticActivityDetection", JSONObject()
                 .put("startOfSpeechSensitivity", "START_SENSITIVITY_HIGH")
                 .put("endOfSpeechSensitivity", "END_SENSITIVITY_HIGH")
@@ -510,7 +510,7 @@ class LiveSession(
             }
 
             if (sc.optBoolean("interrupted", false)) {
-                // BARGE-IN: pengguna menyela → buang sisa audio Nexa
+                // BARGE-IN: pengguna menyela → buang sisa audio Nona
                 if (oa) voiceCancel()
                 playQueue.clear()
                 track?.run { pause(); flush(); play() }
@@ -572,8 +572,8 @@ class LiveSession(
                 val idle = System.currentTimeMillis() - lastActivity > idleMs &&
                     System.currentTimeMillis() - lastPlayMs > idleMs && playQueue.isEmpty()
                 if (idle && running.get()) {
-                    sleep(if (guest) "🤫 Masih ada tamu di live — Nexa diam lagi. Panggil \"${prefs.assistantName}\" kalau butuh."
-                        else "💤 Nexa tidur otomatis (tidak ada obrolan ${idleMs / 60000} menit). " +
+                    sleep(if (guest) "🤫 Masih ada tamu di live — Nona diam lagi. Panggil \"${prefs.assistantName}\" kalau butuh."
+                        else "💤 Nona tidur otomatis (tidak ada obrolan ${idleMs / 60000} menit). " +
                             "Panggil \"${prefs.assistantName}\" untuk lanjut — obrolan tetap diingat.")
                     break
                 }
@@ -583,7 +583,7 @@ class LiveSession(
 
     private fun flushTranscripts(suffix: String) {
         if (userText.isNotBlank()) log("Kamu: ${userText.toString().trim()}")
-        if (modelText.isNotBlank()) log("Nexa: ${modelText.toString().trim()}$suffix")
+        if (modelText.isNotBlank()) log("Nona: ${modelText.toString().trim()}$suffix")
         userText.clear(); modelText.clear()
     }
 
@@ -620,7 +620,7 @@ class LiveSession(
                 val n = rec.read(buf, 0, buf.size)
                 if (n <= 0) continue
                 if (diagUntil > 0) diagLevel(buf, n)
-                // Mode tanpa barge-in: bisukan mic selama Nexa bicara
+                // Mode tanpa barge-in: bisukan mic selama Nona bicara
                 val speaking = System.currentTimeMillis() - lastPlayMs < 400
                 if (!prefs.liveBargeIn && speaking) continue
                 val b64 = Base64.encodeToString(buf, 0, n, Base64.NO_WRAP)
@@ -707,7 +707,7 @@ class LiveSession(
     @Volatile private var scoStarted = false
 
     /**
-     * Mode komunikasi (echo canceller aktif). Suara Nexa otomatis masuk ke headset/earphone
+     * Mode komunikasi (echo canceller aktif). Suara Nona otomatis masuk ke headset/earphone
      * (kabel, USB, Bluetooth) bila terpasang, dan pindah otomatis saat headset dicolok/dicabut.
      * Tanpa headset → speaker HP yang keras.
      */
@@ -745,18 +745,18 @@ class LiveSession(
                 val headset = headsetTypes.firstNotNullOfOrNull { t -> devs.firstOrNull { it.type == t } }
                 val target = headset ?: devs.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
                 if (target != null) am.setCommunicationDevice(target)
-                log(if (headset != null) "🎧 Suara Nexa lewat headset (${headset.productName})" else "🔊 Suara Nexa lewat speaker")
+                log(if (headset != null) "🎧 Suara Nona lewat headset (${headset.productName})" else "🔊 Suara Nona lewat speaker")
             } else {
                 val outs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
                 val bt = outs.any { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP }
                 val wired = outs.any { it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET || it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
                     (Build.VERSION.SDK_INT >= 26 && it.type == AudioDeviceInfo.TYPE_USB_HEADSET) }
                 when {
-                    wired -> { am.isSpeakerphoneOn = false; log("🎧 Suara Nexa lewat headset kabel") }
+                    wired -> { am.isSpeakerphoneOn = false; log("🎧 Suara Nona lewat headset kabel") }
                     bt && am.isBluetoothScoAvailableOffCall -> {
                         am.isSpeakerphoneOn = false
                         if (!scoStarted) { am.startBluetoothSco(); am.isBluetoothScoOn = true; scoStarted = true }
-                        log("🎧 Suara Nexa lewat headset Bluetooth")
+                        log("🎧 Suara Nona lewat headset Bluetooth")
                     }
                     else -> {
                         if (scoStarted) { try { am.stopBluetoothSco() } catch (_: Exception) {}; am.isBluetoothScoOn = false; scoStarted = false }

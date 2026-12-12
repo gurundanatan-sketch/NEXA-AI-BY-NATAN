@@ -54,7 +54,7 @@ class ToolExecutor(context: Context, private val log: (String) -> Unit) {
 
     fun screen(): String =
         NexaAccessibilityService.instance?.dumpScreen()
-            ?: "LAYAR: layanan aksesibilitas NEXA belum aktif"
+            ?: "LAYAR: layanan aksesibilitas NONA belum aktif"
 
     /** Menjalankan satu fungsi; mengembalikan hasil (+ layar terbaru bila relevan). */
     suspend fun execute(name: String, a: JSONObject): String {
@@ -95,8 +95,8 @@ class ToolExecutor(context: Context, private val log: (String) -> Unit) {
             "flashlight" -> system.flashlight(a.getBoolean("on"))
             "set_volume" -> system.setVolume(a.getInt("percent"))
             "open_settings" -> system.openSettings(a.optString("panel", "main"))
-            "set_alarm" -> system.setAlarm(a.getInt("hour"), a.getInt("minute"), a.optString("label", "NEXA"))
-            "set_timer" -> system.setTimer(a.getInt("seconds"), a.optString("label", "NEXA"))
+            "set_alarm" -> system.setAlarm(a.getInt("hour"), a.getInt("minute"), a.optString("label", "NONA"))
+            "set_timer" -> system.setTimer(a.getInt("seconds"), a.optString("label", "NONA"))
             "device_info" -> system.deviceInfo()
             "copy_to_clipboard" -> system.copyText(a.getString("text"))
             "read_clipboard" -> system.readClipboard()
@@ -108,9 +108,9 @@ class ToolExecutor(context: Context, private val log: (String) -> Unit) {
 
             // --- notifikasi & chat ---
             "read_notifications" -> notif?.recent(a.optString("app", ""), a.optInt("limit", 10))
-                ?: "GAGAL: akses notifikasi NEXA belum diaktifkan"
+                ?: "GAGAL: akses notifikasi NONA belum diaktifkan"
             "reply_notification" -> notif?.reply(a.getInt("index"), a.getString("message"), a.optString("app", ""))
-                ?: "GAGAL: akses notifikasi NEXA belum diaktifkan"
+                ?: "GAGAL: akses notifikasi NONA belum diaktifkan"
 
             // --- telepon ---
             "answer_call" -> calls.answer()
@@ -161,7 +161,7 @@ class ToolExecutor(context: Context, private val log: (String) -> Unit) {
 
             // --- percakapan ---
             "end_conversation" -> {
-                background.launch { delay(2500); LiveVoiceService.stop(app, "Nexa menutup obrolan karena mengira kamu memintanya") }
+                background.launch { delay(2500); LiveVoiceService.stop(app, "Nona menutup obrolan karena mengira kamu memintanya") }
                 "OK: percakapan akan ditutup. Ucapkan salam penutup singkat."
             }
 

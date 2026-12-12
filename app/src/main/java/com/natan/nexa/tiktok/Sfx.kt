@@ -30,7 +30,7 @@ object Sfx {
         if (url.isBlank()) return
         val f = file(ctx, url)
         withContext(Dispatchers.IO) {
-            if (!f.exists() || f.length() < 200) f.writeBytes(Http.get(url, mapOf("User-Agent" to "Mozilla/5.0 NEXA-AI"), 30_000))
+            if (!f.exists() || f.length() < 200) f.writeBytes(Http.get(url, mapOf("User-Agent" to "Mozilla/5.0 NONA-AI"), 30_000))
         }
         val vol = (volume.coerceIn(0, 100) / 100f)
         withContext(Dispatchers.Main) {

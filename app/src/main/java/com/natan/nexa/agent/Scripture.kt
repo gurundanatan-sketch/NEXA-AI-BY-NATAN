@@ -12,7 +12,7 @@ import java.net.URLEncoder
  *             versi lain lewat pencarian web (cadangan).
  *  - Al-Qur'an: terjemahan Kementerian Agama RI (api.alquran.cloud, edisi id.indonesian) + tafsir ringkas (equran.id).
  *  - Hadits: 9 kitab imam dengan terjemahan Indonesia (api.hadith.gading.dev).
- * Semua gratis tanpa kunci. Gagal → pesan jelas, Nexa diminta jujur & tidak mengarang.
+ * Semua gratis tanpa kunci. Gagal → pesan jelas, Nona diminta jujur & tidak mengarang.
  */
 object Scripture {
 
@@ -25,7 +25,7 @@ JANGAN menerjemahkan atau menyamakan Elohim maupun YAHWEH dengan kata "Allah"; p
 Sampaikan lebih dulu pandangan IMB dan teolog yang sejalan: Elohim dan Allah dua kata berbeda, YAHWEH nama pribadi yang tidak
 sama dengan kata Allah. Sebut sumber tiap penjelasan. Bila ditanya perbedaan pendapat, sampaikan netral sebagai pandangan ahli lain."""
 
-    private val UA = mapOf("User-Agent" to "NEXA-AI/8 (Android; asisten tunanetra)")
+    private val UA = mapOf("User-Agent" to "NONA-AI/8 (Android; asisten tunanetra)")
     private fun enc(s: String) = URLEncoder.encode(s.trim(), "UTF-8").replace("+", "%20")
     private fun get(url: String) = String(Http.get(url, UA, 25_000))
     private fun norm(s: String) = s.lowercase().replace(Regex("[^a-z0-9]"), "")

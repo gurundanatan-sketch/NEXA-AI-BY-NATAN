@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#070b1a">
-<title>NEXA AI BY NATAN</title>
+<title>NONA AI BY NATAN</title>
 <link rel="stylesheet" href="css/nexa.css">
 </head>
 <body>
@@ -14,7 +14,7 @@
   <header class="top">
     <div class="logo">
       <div class="logo-mark"><span>N</span></div>
-      <div class="logo-text"><b>NEXA AI</b><small>BY NATAN</small></div>
+      <div class="logo-text"><b>NONA AI</b><small>BY NATAN</small></div>
     </div>
     <span id="liveTag" class="tag" style="display:none">● LIVE</span>
     <button class="icon-btn" data-go="control" aria-label="Pusat kendali">🎛️</button>
@@ -33,18 +33,18 @@
           <div class="label" id="orbLabel">KETUK</div>
         </button>
       </div>
-      <p class="orb-hint" id="orbHint">Ketuk orb untuk ngobrol, atau ucapkan <b>"Nexa"</b></p>
+      <p class="orb-hint" id="orbHint">Ketuk orb untuk ngobrol, atau ucapkan <b>"Nona"</b></p>
 
       <div class="card glow">
         <div class="switch">
-          <div class="t">Panggil dengan suara<small>Ucapkan "<span class="aname">Nexa</span>" kapan saja — tanpa membuka aplikasi</small></div>
+          <div class="t">Panggil dengan suara<small>Ucapkan "<span class="aname">Nona</span>" kapan saja — tanpa membuka aplikasi</small></div>
           <label class="toggle"><input type="checkbox" id="wakeToggle"><span></span></label>
         </div>
       </div>
 
       <div class="card warn-card" id="keyWarn" style="display:none">
         <h3>🔑 Isi Gemini API key kamu dulu</h3>
-        <p class="hint">Nexa memakai kunci Gemini milikmu sendiri (gratis). Tanpa kunci, ngobrol & kontrol suara belum bisa dipakai.</p>
+        <p class="hint">Nona memakai kunci Gemini milikmu sendiri (gratis). Tanpa kunci, ngobrol & kontrol suara belum bisa dipakai.</p>
         <div class="grid g2"><button class="btn sm" data-cat="kunci">Isi kunci</button><button class="btn ghost sm" id="homeGuide">📖 Cara membuat</button></div>
       </div>
 
@@ -87,7 +87,7 @@
 
     <!-- ============================== CHAT ============================== -->
     <section class="page" id="page-chat">
-      <div class="section-title">Ngobrol dengan <span class="aname">Nexa</span></div>
+      <div class="section-title">Ngobrol dengan <span class="aname">Nona</span></div>
       <p class="sub">Ketik perintah ("buka YouTube lalu cari lagu santai", "bacain chat WA terbaru"). Saat mode Live aktif, pesan diketik masuk ke percakapan suara.</p>
       <div class="chips" style="margin-bottom:14px">
         <button class="chip" data-say="Bacain chat WhatsApp terbaru">💬 Chat WA terbaru</button>
@@ -106,7 +106,7 @@
       <div class="chat" id="chat"></div>
       <div class="composer">
         <button class="icon-btn" id="dictate" aria-label="Dikte">🎙️</button>
-        <input type="text" id="chatInput" placeholder="Ketik pesan untuk Nexa…" autocomplete="off">
+        <input type="text" id="chatInput" placeholder="Ketik pesan untuk Nona…" autocomplete="off">
         <button class="icon-btn" id="chatSend" aria-label="Kirim">➤</button>
       </div>
     </section>
@@ -114,7 +114,7 @@
     <!-- ============================== TIKTOK LIVE ============================== -->
     <section class="page" id="page-tiktok">
       <div class="section-title">Asisten <span>TikTok LIVE</span></div>
-      <p class="sub">Nexa membacakan follow, tap-tap layar, hadiah, share, dan permintaan naik live dengan kalimat buatanmu.</p>
+      <p class="sub">Nona membacakan follow, tap-tap layar, hadiah, share, dan permintaan naik live dengan kalimat buatanmu.</p>
 
       <div class="card glow">
         <h3>📡 Koneksi <span class="tag" id="ttTag">Terputus</span></h3>
@@ -130,15 +130,15 @@
       </div>
 
       <div class="card">
-        <h3>🎙️ Nexa saat live</h3>
-        <div class="switch"><div class="t">Tetap dengar panggilan saat live<small>Jendela kecil Nexa di pojok layar supaya mikrofon bisa dipakai bersama TikTok (tidak dibaca TalkBack, tembus sentuhan)</small></div>
+        <h3>🎙️ Nona saat live</h3>
+        <div class="switch"><div class="t">Tetap dengar panggilan saat live<small>Jendela kecil Nona di pojok layar supaya mikrofon bisa dipakai bersama TikTok (tidak dibaca TalkBack, tembus sentuhan)</small></div>
           <label class="toggle"><input type="checkbox" data-pref="tt_keep_mic" aria-label="Tetap dengar panggilan saat live"><span></span></label></div>
         <label class="f">Posisi jendela kecil</label>
         <select data-pref="tt_overlay_pos" aria-label="Posisi jendela kecil">
           <option value="kiri_bawah">Kiri bawah</option><option value="kanan_bawah">Kanan bawah</option>
           <option value="kiri_atas">Kiri atas</option><option value="kanan_atas">Kanan atas</option>
         </select>
-        <div class="switch mt"><div class="t">Diam otomatis saat ada tamu<small>Obrolanmu dengan tamu tidak dianggap perintah. Panggil "Nexa" kalau butuh — setelah selesai Nexa diam lagi (hemat kuota)</small></div>
+        <div class="switch mt"><div class="t">Diam otomatis saat ada tamu<small>Obrolanmu dengan tamu tidak dianggap perintah. Panggil "Nona" kalau butuh — setelah selesai Nona diam lagi (hemat kuota)</small></div>
           <label class="toggle"><input type="checkbox" data-pref="tt_guest_quiet" aria-label="Diam otomatis saat ada tamu"><span></span></label></div>
         <label class="f">Diam lagi setelah tidak dipakai</label>
         <select data-pref="tt_guest_requiet_sec" aria-label="Diam lagi setelah tidak dipakai">
@@ -148,7 +148,7 @@
 
       <div class="card glow">
         <h3>🎬 Sutradara AI</h3>
-        <p class="hint">Melihat layar TikTok (Android 11+, lewat Aksesibilitas Nexa) lalu memberi tahu lewat suara. Hanya bekerja saat TikTok tampil di layar.</p>
+        <p class="hint">Melihat layar TikTok (Android 11+, lewat Aksesibilitas Nona) lalu memberi tahu lewat suara. Hanya bekerja saat TikTok tampil di layar.</p>
         <div class="switch"><div class="t">Nyalakan sutradara AI<small>Pantau otomatis selama TikTok terbuka</small></div>
           <label class="toggle"><input type="checkbox" data-pref="director_on" aria-label="Nyalakan sutradara AI"><span></span></label></div>
         <div class="switch"><div class="t">Panduan posisi kamera<small>Geser kiri/kanan, naik/turun, dekat/jauh, miring, cahaya — dicek di HP, tanpa kuota</small></div>
@@ -194,7 +194,7 @@
       <div class="card glow">
         <h3>🔊 Sound effect <span class="tag">myinstants</span></h3>
         <div class="switch">
-          <div class="t">Putar sound effect<small>Bunyi lucu sebelum Nexa membacakan event</small></div>
+          <div class="t">Putar sound effect<small>Bunyi lucu sebelum Nona membacakan event</small></div>
           <label class="toggle"><input type="checkbox" data-pref="tt_sfx_on"><span></span></label>
         </div>
         <label class="f">Volume sound: <b id="sfxVolVal">80</b>%</label>
@@ -209,7 +209,7 @@
 
       <div class="card">
         <h3>🗣️ Kalimat ucapan</h3>
-        <p class="hint" style="margin-top:-4px">Satu kalimat per baris — Nexa memilih acak supaya tidak monoton.</p>
+        <p class="hint" style="margin-top:-4px">Satu kalimat per baris — Nona memilih acak supaya tidak monoton.</p>
         <div class="placeholders">
           <code>{nama}</code><code>{username}</code><code>{hadiah}</code><code>{jumlah}</code><code>{koin}</code><code>{total_koin}</code><code>{like}</code><code>{komentar}</code>
         </div>
@@ -231,7 +231,7 @@
           <div><label class="f">Jeda/org (dtk)</label><input type="number" data-pref="tt_cooldown_sec"></div>
         </div>
         <div class="switch mt">
-          <div class="t">AI jawab pertanyaan penonton<small>Nexa menjawab komentar berisi pertanyaan (pakai Gemini)</small></div>
+          <div class="t">AI jawab pertanyaan penonton<small>Nona menjawab komentar berisi pertanyaan (pakai Gemini)</small></div>
           <label class="toggle"><input type="checkbox" data-pref="tt_ai_answer"><span></span></label>
         </div>
       </div>
@@ -278,10 +278,10 @@
         <div class="app-list mt" id="appList"></div>
       </div>
       <div class="card">
-        <h3>📝 Catatan Nexa</h3>
+        <h3>📝 Catatan Nona</h3>
         <div class="row"><input type="text" id="noteInput" placeholder="Tulis catatan…"><button class="btn sm auto" id="noteAdd">＋</button></div>
         <div id="notes" class="mt"></div>
-        <p class="hint">Bisa juga lewat suara: "Nexa, catat beli kabel data besok".</p>
+        <p class="hint">Bisa juga lewat suara: "Nona, catat beli kabel data besok".</p>
       </div>
     </section>
 
@@ -294,8 +294,9 @@
         <button data-cat="kunci"><i>🔑</i><span>Kunci API Gemini<small>Wajib — pakai kunci gratis milikmu sendiri</small></span></button>
         <button data-cat="umum"><i>⚙️</i><span>Umum<small>Nama asisten, panggilan suara, sapaan otomatis</small></span></button>
         <button data-cat="suara"><i>🎙️</i><span>Pengaturan suara<small>30 suara Google Gemini untuk asisten & Live</small></span></button>
-        <button data-cat="bahasa"><i>🌐</i><span>Bahasa<small>Bahasa yang dipakai Nexa saat bicara</small></span></button>
-        <button data-cat="pustaka"><i>📚</i><span>Pustaka pribadi<small>Buku PDF milikmu — dijelaskan Nexa bila ditanya</small></span></button>
+        <button data-cat="bahasa"><i>🌐</i><span>Bahasa<small>Bahasa yang dipakai Nona saat bicara</small></span></button>
+        <button data-cat="panggil"><i>👋</i><span>Panggilan suara<small>"Halo Nona" tanpa bip · rekam nama panggilanmu sendiri</small></span></button>
+        <button data-cat="pustaka"><i>📚</i><span>Pustaka pribadi<small>Buku PDF milikmu — dijelaskan Nona bila ditanya</small></span></button>
         <button data-go="tiktok"><i>📺</i><span>TikTok LIVE<small>Kalimat ucapan, sound effect, cara baca</small></span></button>
         <button data-go="control"><i>🎛️</i><span>Pusat kendali<small>Volume, alarm, timer, aplikasi, catatan</small></span></button>
         <button data-cat="izin"><i>🛡️</i><span>Izin & sistem<small>Mikrofon, aksesibilitas, notifikasi, baterai, tampil di atas</small></span></button>
@@ -303,21 +304,21 @@
         <button data-go="premium" class="premium-ui" style="display:none"><i>👑</i><span>Langganan Premium<small>Rp50.000 / bulan · aktifkan dengan kode</small></span></button>
         <button data-go="feedback"><i>💌</i><span>Kirim saran & masukan<small>Langsung ke pembuat aplikasi</small></span></button>
         <button data-go="inbox" class="owner-only" style="display:none"><i>🔔</i><span>Saran dari pengguna<small>Khusus pembuat aplikasi</small></span></button>
-        <button data-cat="tentang"><i>📖</i><span>Tentang NEXA & Tutorial<small>Cara pakai lengkap & cara membuat kunci Gemini</small></span></button>
+        <button data-cat="tentang"><i>📖</i><span>Tentang NONA & Tutorial<small>Cara pakai lengkap & cara membuat kunci Gemini</small></span></button>
       </div>
 
       <div class="card" data-scat="umum">
         <h3>⚙️ Umum</h3>
-        <div class="switch"><div class="t">Sapa otomatis saat login / buka aplikasi<small>Nexa langsung aktif dan menyapa namamu</small></div>
+        <div class="switch"><div class="t">Sapa otomatis saat login / buka aplikasi<small>Nona langsung aktif dan menyapa namamu</small></div>
           <label class="toggle"><input type="checkbox" data-pref="auto_greet"><span></span></label></div>
         <div class="switch"><div class="t">Catatan diagnosa<small>Catat mic yang dipakai, apakah suaramu terdengar, dan alasan Live berhenti di Aktivitas terbaru (untuk mencari masalah)</small></div>
           <label class="toggle"><input type="checkbox" data-pref="diag_log"><span></span></label></div>
-        <div class="switch"><div class="t">Panggil Nexa dengan suara<small>Ucapkan nama asisten dari luar aplikasi — atur di Beranda</small></div>
+        <div class="switch"><div class="t">Panggil Nona dengan suara<small>Ucapkan nama asisten dari luar aplikasi — atur di Beranda</small></div>
           <button class="btn ghost sm" data-go="home">Buka</button></div>
       </div>
 
       <div class="card" data-scat="bahasa">
-        <h3>🌐 Bahasa Nexa</h3>
+        <h3>🌐 Bahasa Nona</h3>
         <label class="f">Bahasa bicara & jawaban asisten</label>
         <select data-pref="assistant_lang">
           <option>Indonesia</option><option>English</option><option>Jawa</option><option>Sunda</option><option>Bahasa Melayu</option>
@@ -326,7 +327,7 @@
           <option>Español</option><option>Français</option><option>Deutsch</option><option>हिन्दी (Hindi)</option><option>Tagalog</option>
           <option>ไทย (Thai)</option><option>Tiếng Việt</option><option>Português</option><option>Русский</option><option>Türkçe</option>
         </select>
-        <p class="hint">Nexa tetap mengikuti bahasa yang kamu pakai saat bicara. Tampilan aplikasi berbahasa Indonesia.</p>
+        <p class="hint">Nona tetap mengikuti bahasa yang kamu pakai saat bicara. Tampilan aplikasi berbahasa Indonesia.</p>
         <button class="btn ghost sm mt" data-open="language">Bahasa sistem HP</button>
       </div>
 
@@ -339,17 +340,51 @@
           <li>Pilih <b>Izinkan setelan terbatas</b> → konfirmasi (sidik jari/PIN).</li>
           <li>Kembali ke sini → buka <b>Aksesibilitas</b> & <b>Akses notifikasi</b> → aktifkan NEXA.</li>
         </ol>
-        <p class="hint">Bila menu ⋮ tidak ada: buka Aksesibilitas → NEXA sekali (akan ditolak), lalu ulangi langkah di atas.</p>
+        <p class="hint">Bila menu ⋮ tidak ada: buka Aksesibilitas → NONA sekali (akan ditolak), lalu ulangi langkah di atas.</p>
         <div class="grid g2">
           <button class="btn sm" data-open="restricted">Buka Info aplikasi</button>
           <button class="btn ghost sm" data-open="accessibility">Aksesibilitas</button>
         </div>
       </div>
 
+      <div class="card" data-scat="panggil">
+        <h3>👋 Panggilan suara</h3>
+        <p class="hint" id="wakeActive" role="status" aria-live="polite">Memuat…</p>
+        <label class="f">Kata panggilan yang dipakai</label>
+        <select data-wake="wake_model" id="wakeModel" aria-label="Kata panggilan yang dipakai"></select>
+        <label class="f">Cara mendengar</label>
+        <select data-wake="wake_mode" aria-label="Cara mendengar">
+          <option value="auto">Pendengar mandiri di HP (tanpa bip) bila tersedia</option>
+          <option value="google">Cara lama: pengenal suara Google (ada bip)</option>
+        </select>
+        <label class="f">Kepekaan</label>
+        <select data-wake="wake_sens" aria-label="Kepekaan panggilan">
+          <option value="1">1 — paling ketat (jarang salah bangun)</option><option value="2">2</option>
+          <option value="3">3 — seimbang</option><option value="4">4</option><option value="5">5 — paling peka (mudah dipanggil)</option>
+        </select>
+        <button class="btn sm mt" id="wakeTest">🎙️ Uji panggilan (6 detik)</button>
+        <p class="hint" id="wakeStatus" role="status" aria-live="assertive"></p>
+      </div>
+
+      <div class="card" data-scat="panggil">
+        <h3>🎤 Rekam panggilanmu sendiri</h3>
+        <p class="hint">Untuk nama asisten yang belum ada di daftar, atau supaya lebih peka ke suaramu. Setelah bunyi bip, ucapkan panggilanmu sekali. Ulangi 6–10 kali dengan nada & jarak berbeda.</p>
+        <label class="f">Kata panggilan</label>
+        <input type="text" id="wakePhrase" aria-label="Kata panggilan yang direkam" placeholder="mis. halo nona">
+        <p class="hint" id="wakeCount">Rekaman: 0</p>
+        <div class="grid g2">
+          <button class="btn sm" id="wakeRec">⏺ Rekam 1 contoh</button>
+          <button class="btn sm" id="wakeBuild">✅ Selesai & pakai</button>
+          <button class="btn ghost sm" id="wakeExport">📤 Simpan untuk pelatihan</button>
+          <button class="btn ghost sm" id="wakeClear">🗑️ Hapus rekaman</button>
+        </div>
+        <p class="hint mt">"Simpan untuk pelatihan" menaruh rekaman di Download/NonaPanggilan. Lalu di Termux ketik <b>nona-latih</b> supaya GitHub melatih model yang lebih kuat dengan suaramu.</p>
+      </div>
+
       <div class="card" data-scat="pustaka">
         <h3>📚 Pustaka pribadi</h3>
         <p class="hint">Tambahkan buku PDF (atau TXT) milikmu dari HP. Teksnya dibaca dan disimpan <b>hanya di HP ini</b>, tidak diunggah dan tidak dibagikan.</p>
-        <p class="hint">Nexa hanya memakai buku ini bila kamu bertanya tentang <b>pandangan atau pendapat penulisnya</b>, mis. <i>"Menurut Christian Prince, apa …?"</i>. Jawabannya selalu disebut sebagai pendapat penulis, lengkap dengan judul dan halamannya.</p>
+        <p class="hint">Nona hanya memakai buku ini bila kamu bertanya tentang <b>pandangan atau pendapat penulisnya</b>, mis. <i>"Menurut Christian Prince, apa …?"</i>. Jawabannya selalu disebut sebagai pendapat penulis, lengkap dengan judul dan halamannya.</p>
         <p class="hint">PDF hasil scan (berupa gambar) belum bisa dibaca.</p>
         <button class="btn sm" id="libAdd">➕ Tambah buku</button>
         <p class="hint" id="libStatus" role="status" aria-live="polite"></p>
@@ -357,10 +392,10 @@
       </div>
 
       <div class="card glow" data-scat="tentang">
-        <h3>ℹ️ Tentang NEXA AI BY NATAN</h3>
-        <p class="hint">NEXA diciptakan oleh <b>Natanel Liaha</b> — dikenal sebagai <b>"Baginda Natan"</b>, seorang tunanetra — untuk membantu para tunanetra menavigasikan HP dan mengelola atau mengontrol HP, tablet, laptop, dan komputer dengan suara.</p>
+        <h3>ℹ️ Tentang NONA AI BY NATAN</h3>
+        <p class="hint">NONA diciptakan oleh <b>Natanel Liaha</b> — dikenal sebagai <b>"Baginda Natan"</b>, seorang tunanetra — untuk membantu para tunanetra menavigasikan HP dan mengelola atau mengontrol HP, tablet, laptop, dan komputer dengan suara.</p>
         <p class="hint">Fitur utama: ngobrol suara real-time, kontrol HP penuh lewat suara, baca & balas notifikasi, angkat telepon, info terkini beserta sumbernya, asisten TikTok LIVE dengan sound effect, buat gambar lewat perintah suara, login email/Google.</p>
-        <button class="btn ghost sm mt" id="askAbout">🎙️ Minta Nexa menjelaskan semua fiturnya</button>
+        <button class="btn ghost sm mt" id="askAbout">🎙️ Minta Nona menjelaskan semua fiturnya</button>
       </div>
 
       <div class="card" data-scat="tentang" id="tutorial">
@@ -368,7 +403,7 @@
         <p class="hint">Ketuk judul untuk membuka. Semua tombol bisa dibaca TalkBack.</p>
 
         <details class="tpl" id="guideKey"><summary><span>🔑 1. Cara membuat Gemini API key (wajib, gratis)</span></summary>
-          <p class="hint">Kunci Gemini adalah "kunci" agar Nexa bisa berpikir dan bicara. Setiap pengguna membuat kunci sendiri dari akun Google miliknya, jadi kuota dan biayanya ditanggung masing-masing. Kunci dasar <b>gratis</b> dengan batas pemakaian harian.</p>
+          <p class="hint">Kunci Gemini adalah "kunci" agar Nona bisa berpikir dan bicara. Setiap pengguna membuat kunci sendiri dari akun Google miliknya, jadi kuota dan biayanya ditanggung masing-masing. Kunci dasar <b>gratis</b> dengan batas pemakaian harian.</p>
           <ol class="steps">
             <li>Tekan tombol <b>🌐 Buka AI Studio</b> di bawah. Halaman <b>aistudio.google.com/apikey</b> terbuka di browser.</li>
             <li>Masuk dengan <b>akun Google</b> kamu (Gmail). Kalau diminta, pilih akun yang mau dipakai.</li>
@@ -376,7 +411,7 @@
             <li>Tekan tombol <b>Create API key</b> (Buat kunci API). Bila diminta memilih proyek, pilih proyek yang ada (mis. <b>Default Gemini Project</b>) atau tekan buat proyek baru.</li>
             <li>Tunggu beberapa detik sampai kunci muncul. Kuncinya berupa deretan huruf & angka panjang, biasanya diawali <b>AIza…</b> atau <b>AQ.…</b></li>
             <li>Tekan tombol <b>Salin / Copy</b> di samping kunci.</li>
-            <li>Kembali ke NEXA → <b>Pengaturan</b> → <b>🔑 Kunci API Gemini</b> → tekan <b>📋 Tempel dari salinan</b>.</li>
+            <li>Kembali ke NONA → <b>Pengaturan</b> → <b>🔑 Kunci API Gemini</b> → tekan <b>📋 Tempel dari salinan</b>.</li>
             <li>Tekan <b>💾 Simpan & cek kunci</b>. Bila muncul ✅ <b>tersambung</b>, kunci siap dipakai.</li>
           </ol>
           <p class="hint"><b>Penting:</b> jangan bagikan kuncimu ke orang lain. Kalau kunci tersebar, hapus kunci itu di AI Studio lalu buat yang baru.</p>
@@ -389,7 +424,7 @@
 
         <details class="tpl"><summary><span>🚀 2. Mulai pertama kali</span></summary>
           <ol class="steps">
-            <li>Saat pertama dibuka, NEXA menampilkan daftar <b>izin</b>. Tekan <b>✅ Izinkan semua</b>: Nexa membuka setiap izin satu per satu. Di setiap layar, aktifkan NEXA lalu tekan tombol kembali.</li>
+            <li>Saat pertama dibuka, NONA menampilkan daftar <b>izin</b>. Tekan <b>✅ Izinkan semua</b>: Nona membuka setiap izin satu per satu. Di setiap layar, aktifkan NONA lalu tekan tombol kembali.</li>
             <li>Android 13 ke atas: Aksesibilitas & Akses notifikasi dikunci untuk aplikasi dari file APK. Ikuti panduan <b>Izin setelan terbatas</b> (⋮ → Izinkan setelan terbatas) sekali saja.</li>
             <li>Setelah izin, pilih <b>Masuk dengan Google</b> (paling mudah) atau <b>Masuk dengan Email</b>. Belum punya akun email? Pilih <b>Daftar</b>. Lupa kata sandi? Tekan <b>Lupa kata sandi</b>, tautan reset dikirim ke email.</li>
             <li>Isi <b>Gemini API key</b> (lihat tutorial nomor 1).</li>
@@ -399,17 +434,17 @@
         <details class="tpl"><summary><span>🎙️ 3. Ngobrol real-time (Live)</span></summary>
           <ol class="steps">
             <li>Ketuk <b>orb</b> besar di Beranda atau tombol <b>🎙️ Live</b> di bawah layar.</li>
-            <li>Bicara biasa. Kamu bisa <b>menyela</b> kapan saja saat Nexa bicara.</li>
-            <li>Bilang <b>"diem dulu"</b>: Nexa diam & berhenti memakai kuota, lalu panggil <b>"Nexa"</b> untuk lanjut (obrolan tetap diingat). Bilang <b>"matiin live"</b> untuk menutup.</li>
-            <li>Hemat kuota: bila tidak ada obrolan 2 menit, Nexa tidur otomatis (bisa diatur di Pengaturan suara). Panggil "Nexa" untuk lanjut.</li>
+            <li>Bicara biasa. Kamu bisa <b>menyela</b> kapan saja saat Nona bicara.</li>
+            <li>Bilang <b>"diem dulu"</b>: Nona diam & berhenti memakai kuota, lalu panggil <b>"Nona"</b> untuk lanjut (obrolan tetap diingat). Bilang <b>"matiin live"</b> untuk menutup.</li>
+            <li>Hemat kuota: bila tidak ada obrolan 2 menit, Nona tidur otomatis (bisa diatur di Pengaturan suara). Panggil "Nona" untuk lanjut.</li>
           </ol>
         </details>
 
-        <details class="tpl"><summary><span>📣 4. Panggil Nexa dari mana saja</span></summary>
+        <details class="tpl"><summary><span>📣 4. Panggil Nona dari mana saja</span></summary>
           <ol class="steps">
             <li>Di Beranda, nyalakan <b>Panggil dengan suara</b>.</li>
-            <li>Ucapkan <b>"Nexa"</b> (atau nama asisten pilihanmu) kapan saja — tanpa membuka aplikasi.</li>
-            <li>Bisa juga lewat tombol <b>NEXA Live</b> di Pengaturan Cepat (tarik bilah notifikasi → ✏️ edit → seret tombol NEXA), atau jadikan NEXA <b>asisten default</b> (Pengaturan → Izin & sistem → Asisten default) lalu tahan tombol Home/Power.</li>
+            <li>Ucapkan <b>"Nona"</b> (atau nama asisten pilihanmu) kapan saja — tanpa membuka aplikasi.</li>
+            <li>Bisa juga lewat tombol <b>NONA Live</b> di Pengaturan Cepat (tarik bilah notifikasi → ✏️ edit → seret tombol NONA), atau jadikan NONA <b>asisten default</b> (Pengaturan → Izin & sistem → Asisten default) lalu tahan tombol Home/Power.</li>
           </ol>
         </details>
 
@@ -425,7 +460,7 @@
             <li>"Nyalakan senter" / "Volume 50 persen" / "Info baterai"</li>
             <li>"Catat beli kabel data besok" / "Bacain catatanku"</li>
             <li>"Arahkan aku ke SPBU terdekat" / "Putar musik"</li>
-            <li>"Berita terbaru hari ini apa?" — Nexa mencari di Google dan menyebut sumbernya.</li>
+            <li>"Berita terbaru hari ini apa?" — Nona mencari di Google dan menyebut sumbernya.</li>
             <li>"Buatkan gambar kucing pakai kacamata" — gambar disimpan di Galeri.</li>
           </ul>
         </details>
@@ -437,27 +472,36 @@
         <details class="tpl"><summary><span>📺 7. Asisten TikTok LIVE + sound effect</span></summary>
           <ol class="steps">
             <li>Mulai live di aplikasi TikTok dulu.</li>
-            <li>Di NEXA buka tab <b>TikTok</b>, tulis username (tanpa @), tekan <b>Sambung</b>. Kunci TikTok sudah disediakan — tidak perlu isi apa-apa.</li>
-            <li>Atur <b>Kalimat ucapan</b> untuk follow, like, hadiah, share, permintaan naik live, masuk live, dan komentar. Pakai kata seperti <b>{nama}</b>, <b>{hadiah}</b>, <b>{jumlah}</b>. Satu kalimat per baris — Nexa memilih acak.</li>
+            <li>Di NONA buka tab <b>TikTok</b>, tulis username (tanpa @), tekan <b>Sambung</b>. Kunci TikTok sudah disediakan — tidak perlu isi apa-apa.</li>
+            <li>Atur <b>Kalimat ucapan</b> untuk follow, like, hadiah, share, permintaan naik live, masuk live, dan komentar. Pakai kata seperti <b>{nama}</b>, <b>{hadiah}</b>, <b>{jumlah}</b>. Satu kalimat per baris — Nona memilih acak.</li>
             <li>Di kartu <b>🔊 Sound effect</b>, tekan <b>Pilih</b> pada tiap event → cari sound (mis. "vine boom", "wow", "ketawa") → ▶ untuk dengar → <b>Pakai</b>.</li>
             <li>Atur volume, durasi maksimal, dan sound khusus untuk <b>hadiah besar</b>.</li>
             <li>Tekan <b>▶ Coba</b> pada kalimat untuk mencoba tanpa live. Tekan <b>⏸ Jeda baca</b> bila ingin hening sebentar.</li>
           </ol>
         </details>
 
+        <details class="tpl"><summary><span>👋 Panggil "Halo Nona"</span></summary>
+          <ul class="steps">
+            <li>Ucapkan <b>"Halo Nona"</b> dari mana saja untuk membangunkan Nona — tanpa bunyi bip, tanpa internet.</li>
+            <li>Atur di Pengaturan → <b>Panggilan suara</b>: pilih kata panggilan, kepekaan (1 ketat – 5 peka), lalu tekan <b>Uji panggilan</b> untuk mencoba.</li>
+            <li>Ganti nama asisten? Pilih nama dari daftar (mis. "halo bima") atau <b>rekam panggilanmu sendiri</b> 6–10 kali, lalu tekan <b>Selesai & pakai</b>.</li>
+            <li>Supaya makin peka ke suaramu: tekan <b>Simpan untuk pelatihan</b>, lalu di Termux ketik <b>nona-latih</b>. GitHub melatih ulang modelnya (±30–90 menit) dan APK baru terpasang otomatis.</li>
+            <li>Kalau pendengar mandiri belum tersedia, Nona memakai pengenal suara Google (ada bip) — cukup ucapkan "Nona".</li>
+          </ul>
+        </details>
         <details class="tpl"><summary><span>🎬 Live TikTok: tamu & sutradara AI</span></summary>
           <ul class="steps">
-            <li>Nyalakan <b>Aksesibilitas Nexa</b> (wajib), lalu sambungkan live di halaman TikTok.</li>
-            <li><b>Tetap dengar panggilan</b>: jendela kecil Nexa muncul di pojok (bisa dipilih) supaya Nexa masih bisa mendengar "Nexa" walau TikTok memakai mikrofon. Hasilnya bisa berbeda di tiap HP, jadi coba dulu.</li>
-            <li><b>Ada tamu naik</b> → Nexa diam otomatis. Panggil "Nexa" untuk bertanya atau memberi perintah; setelah tidak dipakai beberapa detik, Nexa diam lagi.</li>
+            <li>Nyalakan <b>Aksesibilitas Nona</b> (wajib), lalu sambungkan live di halaman TikTok.</li>
+            <li><b>Tetap dengar panggilan</b>: jendela kecil Nona muncul di pojok (bisa dipilih) supaya Nona masih bisa mendengar "Nona" walau TikTok memakai mikrofon. Hasilnya bisa berbeda di tiap HP, jadi coba dulu.</li>
+            <li><b>Ada tamu naik</b> → Nona diam otomatis. Panggil "Nona" untuk bertanya atau memberi perintah; setelah tidak dipakai beberapa detik, Nona diam lagi.</li>
             <li><b>Sutradara AI</b>: memandu posisimu di kamera, memberi tahu tamu buka kamera atau tidak (dan mengingatkan lagi), serta memperingatkan + getar bila tamu merokok.</li>
-            <li>Bisa juga lewat suara: "Nexa, posisiku udah pas belum?", "cek kamera tamu", "nyalakan sutradara".</li>
-            <li>Pakai earphone supaya suara Nexa tidak ikut terdengar penonton.</li>
+            <li>Bisa juga lewat suara: "Nona, posisiku udah pas belum?", "cek kamera tamu", "nyalakan sutradara".</li>
+            <li>Pakai earphone supaya suara Nona tidak ikut terdengar penonton.</li>
           </ul>
         </details>
         <details class="tpl"><summary><span>🕊️ Tanya agama, ayat & hadits</span></summary>
           <ul class="steps">
-            <li>Tanya apa saja tentang ajaran agama — Nexa menjelaskan dengan hormat dan netral, dan menyebut bila ada perbedaan pendapat.</li>
+            <li>Tanya apa saja tentang ajaran agama — Nona menjelaskan dengan hormat dan netral, dan menyebut bila ada perbedaan pendapat.</li>
             <li>Ayat & hadits <b>selalu diambil dari sumber aslinya</b>, bukan dikarang AI: Alkitab (bawaan <b>TB</b>, bisa diganti IMB dan lainnya), Al-Qur'an terjemahan <b>Kemenag RI</b> (+ tafsir), dan hadits 9 kitab imam.</li>
             <li>Contoh: "Bacakan Yohanes 3 ayat 16", "versi TB dong", "QS Al-Baqarah ayat 183 beserta tafsirnya", "ayat tentang sabar", "hadits Bukhari nomor 1".</li>
             <li><b>Arti kata & teologi</b> juga diambil dari sumber resmi: kamus & ensiklopedia Alkitab SABDA (termasuk leksikon Ibrani/Yunani), catatan kaki terjemahan resmi Al-Qur'an, serta tulisan lembaga agama, teolog & ulama tepercaya. Pengguna Alkitab IMB mendapat penjelasan pihak IMB lebih dulu.</li>
@@ -470,17 +514,17 @@
           <ul class="steps">
             <li>Buka Pengaturan → <b>Pustaka pribadi</b> → <b>Tambah buku</b>, lalu pilih file PDF dari HP (bisa beberapa sekaligus). Tunggu sampai terdengar "selesai ditambahkan"; buku 900 halaman butuh sekitar 1–3 menit.</li>
             <li>Isi atau periksa nama <b>Penulis</b> tiap buku, lalu tekan Simpan.</li>
-            <li>Tanya: "Menurut Christian Prince, apa arti …?" atau "Apa kata buku The Deception of Allah tentang …?". Nexa menjawab sebagai <b>pendapat penulis</b> dan menyebut judul serta halamannya.</li>
-            <li>Cukup ditambahkan <b>sekali</b>: buku tetap tersimpan walau aplikasi diperbarui, dan Nexa selalu ingat buku apa saja yang kamu punya.</li>
+            <li>Tanya: "Menurut Christian Prince, apa arti …?" atau "Apa kata buku The Deception of Allah tentang …?". Nona menjawab sebagai <b>pendapat penulis</b> dan menyebut judul serta halamannya.</li>
+            <li>Cukup ditambahkan <b>sekali</b>: buku tetap tersimpan walau aplikasi diperbarui, dan Nona selalu ingat buku apa saja yang kamu punya.</li>
             <li>Buku tidak dipakai untuk pertanyaan biasa, hanya bila kamu menanyakan pandangan penulisnya. Semua tersimpan hanya di HP ini.</li>
-            <li>Kalau bukunya tidak ada di pustaka, Nexa mencari pandangan penulis itu di internet dan menyebut sumbernya.</li>
+            <li>Kalau bukunya tidak ada di pustaka, Nona mencari pandangan penulis itu di internet dan menyebut sumbernya.</li>
           </ul>
         </details>
 
         <details class="tpl"><summary><span>🎚️ 8. Suara, bahasa & pengaturan</span></summary>
           <ul class="steps">
             <li><b>Pengaturan suara</b>: pilih 30 suara Google Gemini (perempuan/laki-laki), gaya bicara, lalu ▶ Dengarkan.</li>
-            <li><b>Bahasa</b>: pilih bahasa jawaban Nexa (Indonesia, Jawa, Manado, Inggris, dll.).</li>
+            <li><b>Bahasa</b>: pilih bahasa jawaban Nona (Indonesia, Jawa, Manado, Inggris, dll.).</li>
             <li><b>Umum</b>: ganti nama asisten & kata panggilannya, sapa otomatis.</li>
             <li><b>Pusat kendali</b> (ikon 🎛️ di atas): volume, alarm, timer, buka aplikasi, catatan.</li>
             <li><b>Akun</b>: edit profil (foto, nama, username, bio), kirim saran ke pembuat, keluar.</li>
@@ -489,9 +533,9 @@
 
         <details class="tpl"><summary><span>🛠️ 9. Kalau ada masalah</span></summary>
           <ul class="steps">
-            <li><b>Nexa tidak menjawab / Live tertutup</b>: buka 🔑 Kunci API Gemini → Simpan & cek kunci. ❌ kunci salah → salin ulang. ❌ kuota habis → tunggu reset atau aktifkan billing; bisa juga ganti Model Live di bagian Lanjutan.</li>
+            <li><b>Nona tidak menjawab / Live tertutup</b>: buka 🔑 Kunci API Gemini → Simpan & cek kunci. ❌ kunci salah → salin ulang. ❌ kuota habis → tunggu reset atau aktifkan billing; bisa juga ganti Model Live di bagian Lanjutan.</li>
             <li><b>Tidak bisa kontrol layar</b>: aktifkan Aksesibilitas NEXA. Android 13+: ikuti Izin setelan terbatas dulu.</li>
-            <li><b>Nexa mati sendiri di latar</b>: izinkan "Abaikan hemat baterai".</li>
+            <li><b>Nona mati sendiri di latar</b>: izinkan "Abaikan hemat baterai".</li>
             <li><b>Login Google gagal</b>: pastikan ada akun Google di HP (Pengaturan HP → Akun) dan internet aktif, atau masuk dengan email.</li>
             <li><b>TikTok tidak tersambung</b>: pastikan akun sedang live dan username benar (tanpa @). Coba Putus lalu Sambung lagi.</li>
             <li><b>Sound tidak bunyi</b>: cek saklar Putar sound effect & volume, lalu ▶ pada sound tersebut.</li>
@@ -517,14 +561,14 @@
         <details class="tpl mt"><summary><span>⚙️ Lanjutan (opsional — sudah terisi otomatis)</span></summary>
           <label class="f">Model agen</label><input type="text" data-pref="agent_model">
           <label class="f">Model Live (ngobrol real-time)</label><input type="text" data-pref="live_model">
-          <p class="hint">Bawaan: <b>gemini-3.8-live</b> (stabil, paling cepat). Bila kuotanya habis, Nexa otomatis pindah ke model cadangan. Kosongkan kolom ini untuk kembali ke bawaan.</p>
+          <p class="hint">Bawaan: <b>gemini-3.8-live</b> (stabil, paling cepat). Bila kuotanya habis, Nona otomatis pindah ke model cadangan. Kosongkan kolom ini untuk kembali ke bawaan.</p>
           <label class="f">Model gambar</label><input type="text" data-pref="image_model">
         </details>
       </div>
 
       <div class="card" data-scat="umum">
         <h3>🤖 Asisten</h3>
-        <label class="f">Alkitab bawaan (saat Nexa membacakan ayat)</label>
+        <label class="f">Alkitab bawaan (saat Nona membacakan ayat)</label>
         <select data-pref="bible_version" aria-label="Versi Alkitab bawaan">
           <option value="tb">Terjemahan Baru — TB (LAI)</option>
           <option value="imb">Indonesian Modern Bible — IMB (YAKIN)</option>
@@ -541,8 +585,8 @@
         <label class="f">Variasi ucapan nama (pisahkan koma)</label><input type="text" data-pref="wake_words">
         <label class="f manual-voice" style="display:none">Suara Live</label>
         <select data-pref="live_voice" class="manual-voice" style="display:none"><option value="Kore">Kore — Perempuan · tegas</option><option value="Aoede">Aoede — Perempuan · ringan</option><option value="Leda">Leda — Perempuan · muda</option><option value="Zephyr">Zephyr — Perempuan · cerah</option><option value="Callirrhoe">Callirrhoe — Perempuan · santai</option><option value="Autonoe">Autonoe — Perempuan · cerah</option><option value="Despina">Despina — Perempuan · halus</option><option value="Erinome">Erinome — Perempuan · jernih</option><option value="Laomedeia">Laomedeia — Perempuan · ceria</option><option value="Achernar">Achernar — Perempuan · lembut</option><option value="Gacrux">Gacrux — Perempuan · dewasa</option><option value="Pulcherrima">Pulcherrima — Perempuan · lugas</option><option value="Vindemiatrix">Vindemiatrix — Perempuan · lembut</option><option value="Sulafat">Sulafat — Perempuan · hangat</option><option value="Puck">Puck — Laki-laki · ceria</option><option value="Charon">Charon — Laki-laki · informatif</option><option value="Fenrir">Fenrir — Laki-laki · bersemangat</option><option value="Orus">Orus — Laki-laki · tegas</option><option value="Enceladus">Enceladus — Laki-laki · berbisik</option><option value="Iapetus">Iapetus — Laki-laki · jernih</option><option value="Umbriel">Umbriel — Laki-laki · santai</option><option value="Algieba">Algieba — Laki-laki · halus</option><option value="Algenib">Algenib — Laki-laki · serak</option><option value="Rasalgethi">Rasalgethi — Laki-laki · informatif</option><option value="Alnilam">Alnilam — Laki-laki · mantap</option><option value="Schedar">Schedar — Laki-laki · datar</option><option value="Achird">Achird — Laki-laki · ramah</option><option value="Zubenelgenubi">Zubenelgenubi — Laki-laki · kasual</option><option value="Sadachbia">Sadachbia — Laki-laki · hidup</option><option value="Sadaltager">Sadaltager — Laki-laki · berwawasan</option></select>
-        <p class="hint">Hemat kuota: Live tidur otomatis bila tidak ada obrolan (atur di Pengaturan suara). Bilang "diem dulu" agar Nexa diam tanpa memakai kuota; panggil namanya untuk lanjut.</p>
-        <div class="switch mt"><div class="t">Boleh menyela Nexa<small>Matikan bila Nexa memotong suaranya sendiri</small></div>
+        <p class="hint">Hemat kuota: Live tidur otomatis bila tidak ada obrolan (atur di Pengaturan suara). Bilang "diem dulu" agar Nona diam tanpa memakai kuota; panggil namanya untuk lanjut.</p>
+        <div class="switch mt"><div class="t">Boleh menyela Nona<small>Matikan bila Nona memotong suaranya sendiri</small></div>
           <label class="toggle"><input type="checkbox" data-pref="live_barge_in"><span></span></label></div>
         <div class="switch"><div class="t">Bisukan bunyi bip pendengar<small>Saat mode panggil-suara aktif</small></div>
           <label class="toggle"><input type="checkbox" data-pref="wake_mute_beep"><span></span></label></div>
@@ -559,7 +603,7 @@
           <option value="300">Setelah 5 menit (cocok untuk diskusi panjang)</option>
           <option value="0">Tidak pernah (boros kuota)</option>
         </select>
-        <p class="hint">Saat tidur, sambungan ke Gemini diputus (kuota berhenti). Panggil "Nexa" untuk lanjut — obrolan sebelumnya tetap diingat (±1 jam).</p>
+        <p class="hint">Saat tidur, sambungan ke Gemini diputus (kuota berhenti). Panggil "Nona" untuk lanjut — obrolan sebelumnya tetap diingat (±1 jam).</p>
         <label class="f">Kecepatan jawab Live (jeda setelah kamu selesai bicara)</label>
         <select data-pref="live_silence_ms" aria-label="Kecepatan jawab Live">
           <option value="200">⚡ Kilat — 0,2 detik (bisa memotong bila kamu berhenti sejenak)</option>
@@ -605,11 +649,11 @@
           <button class="btn ghost sm" data-open="app">Info aplikasi</button>
           <button class="btn ghost sm" data-open="bluetooth">Bluetooth / headset</button>
         </div>
-        <p class="hint">Tambahkan tombol <b>NEXA Live</b> ke Pengaturan Cepat (tarik bilah notifikasi → edit) untuk memanggil Nexa dari mana saja.</p>
+        <p class="hint">Tambahkan tombol <b>NONA Live</b> ke Pengaturan Cepat (tarik bilah notifikasi → edit) untuk memanggil Nona dari mana saja.</p>
       </div>
 
       <button class="btn" id="saveSettings" style="display:none">💾 Simpan pengaturan</button>
-      <p class="hint" style="text-align:center;margin:14px 0" id="verText">NEXA AI BY NATAN</p>
+      <p class="hint" style="text-align:center;margin:14px 0" id="verText">NONA AI BY NATAN</p>
     </section>
 
     <!-- ============================== AKUN ============================== -->
@@ -618,7 +662,7 @@
       <div class="card glow" id="acctCard">
         <div class="profile-head" id="acctHead">
           <div class="avatar lg" id="acctPic">👤</div>
-          <div class="pinfo"><b id="acctName">Belum login</b><small id="acctUser">Masuk untuk memakai NEXA</small><small id="acctBio"></small></div>
+          <div class="pinfo"><b id="acctName">Belum login</b><small id="acctUser">Masuk untuk memakai NONA</small><small id="acctBio"></small></div>
           <span class="tag" id="acctTier">GRATIS</span>
         </div>
         <button class="btn mt" id="acctLoginBtn" data-go="login">🔐 Masuk / Daftar</button>
@@ -638,8 +682,8 @@
     <section class="page" id="page-onboard">
       <div class="onb-head">
         <div class="logo-mark big" aria-hidden="true"><span>N</span></div>
-        <h1 class="onb-title">Selamat datang di <span>NEXA AI</span></h1>
-        <p class="sub">Sebelum mulai, izinkan semua akses yang dibutuhkan Nexa supaya bisa membantumu mengontrol HP dengan suara. Tekan <b>Izinkan semua</b> — Nexa membuka setiap izin satu per satu. Di setiap layar, aktifkan NEXA lalu tekan tombol kembali.</p>
+        <h1 class="onb-title">Selamat datang di <span>NONA AI</span></h1>
+        <p class="sub">Sebelum mulai, izinkan semua akses yang dibutuhkan Nona supaya bisa membantumu mengontrol HP dengan suara. Tekan <b>Izinkan semua</b> — Nona membuka setiap izin satu per satu. Di setiap layar, aktifkan NONA lalu tekan tombol kembali.</p>
       </div>
       <button class="btn" id="onbAll">✅ Izinkan semua</button>
       <div class="card mt" id="onbList" aria-live="polite"></div>
@@ -651,7 +695,7 @@
           <li>Tekan titik tiga <b>⋮</b> di kanan atas → <b>Izinkan setelan terbatas</b> → konfirmasi.</li>
           <li>Kembali ke sini → tekan <b>Izinkan semua</b> lagi.</li>
         </ol>
-        <p class="hint">Bila menu ⋮ tidak ada: buka Aksesibilitas → NEXA sekali (akan ditolak), lalu ulangi langkah di atas.</p>
+        <p class="hint">Bila menu ⋮ tidak ada: buka Aksesibilitas → NONA sekali (akan ditolak), lalu ulangi langkah di atas.</p>
         <button class="btn ghost sm" data-open="restricted">Buka Info aplikasi</button>
       </div>
       <button class="btn mt" id="onbNext">Lanjut ke login ›</button>
@@ -662,7 +706,7 @@
     <section class="page" id="page-login">
       <div class="onb-head">
         <div class="logo-mark big" aria-hidden="true"><span>N</span></div>
-        <h1 class="onb-title">Masuk ke <span>NEXA</span></h1>
+        <h1 class="onb-title">Masuk ke <span>NONA</span></h1>
         <p class="sub">Pilih cara masuk. Login & daftar <b>gratis</b>.</p>
       </div>
       <div class="card glow" id="loginChoice">
@@ -686,7 +730,7 @@
         <p class="hint">Baru pertama kali? Pilih <b>Daftar</b> dulu.</p>
       </div>
       <div class="card" id="loginNoFb" style="display:none">
-        <p class="hint">⚠️ Login belum diatur oleh pembuat aplikasi (Firebase). Kamu tetap bisa memakai NEXA tanpa akun.</p>
+        <p class="hint">⚠️ Login belum diatur oleh pembuat aplikasi (Firebase). Kamu tetap bisa memakai NONA tanpa akun.</p>
         <button class="btn ghost sm" id="loginSkip">Lanjut tanpa login</button>
       </div>
     </section>
@@ -706,7 +750,7 @@
     </section>
 
     <section class="page" id="page-premium">
-      <div class="section-title">👑 NEXA Premium</div>
+      <div class="section-title">👑 NONA Premium</div>
       <div class="card glow">
         <h3>Status <span class="tag" id="premTag">GRATIS</span></h3>
         <p class="hint" id="premStatus">Premium membuka semua fitur <b>asisten AI</b>: Live real-time, kontrol HP lewat suara, chat AI, panggil dengan suara, asisten TikTok LIVE.</p>
@@ -765,5 +809,6 @@
 <script src="js/app.js"></script>
 <script src="js/account.js"></script>
 <script src="js/pustaka.js"></script>
+<script src="js/panggil.js"></script>
 </body>
 </html>

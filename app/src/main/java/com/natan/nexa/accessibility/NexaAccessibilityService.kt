@@ -17,11 +17,11 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
 /**
- * "Mata dan tangan" Nexa.
+ * "Mata dan tangan" Nona.
  * - dumpScreen(): membaca pohon UI layar aktif → teks ringkas bernomor untuk Gemini
  * - click/type/scroll/global: menjalankan aksi di elemen bernomor itu
  *
- * Diaktifkan pengguna lewat: Pengaturan → Aksesibilitas → Nexa – Kontrol Layar.
+ * Diaktifkan pengguna lewat: Pengaturan → Aksesibilitas → Nona – Kontrol Layar.
  */
 class NexaAccessibilityService : AccessibilityService() {
 
@@ -225,7 +225,7 @@ class NexaAccessibilityService : AccessibilityService() {
     // ---------------------------------------------------------------------
     // JENDELA KECIL "TETAP DENGAR" (saat live TikTok)
     // Android membagi mikrofon ke layanan aksesibilitas bila jendelanya ada di paling atas layar,
-    // jadi Nexa tetap bisa mendengar panggilan walau TikTok sedang memakai mikrofon.
+    // jadi Nona tetap bisa mendengar panggilan walau TikTok sedang memakai mikrofon.
     // ---------------------------------------------------------------------
     private var overlay: View? = null
 
@@ -252,7 +252,7 @@ class NexaAccessibilityService : AccessibilityService() {
                     else -> Gravity.BOTTOM or Gravity.START
                 }
                 x = 0; y = 0
-                title = "Nexa"
+                title = "Nona"
             }
             wm.addView(v, lp)
             overlay = v

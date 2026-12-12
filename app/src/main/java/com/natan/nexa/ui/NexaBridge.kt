@@ -350,8 +350,8 @@ class NexaBridge(private val act: MainActivity) {
         "volume" -> system.setVolume(arg.toIntOrNull() ?: 50)
         "wifi", "bluetooth", "display", "internet", "volume_panel" -> system.openSettings(action.removeSuffix("_panel"))
         "open_app" -> system.openApp(arg)
-        "timer" -> system.setTimer(arg.toIntOrNull() ?: 60, "NEXA")
-        "alarm" -> arg.split(":").let { system.setAlarm(it[0].toInt(), it.getOrElse(1) { "0" }.toInt(), "NEXA") }
+        "timer" -> system.setTimer(arg.toIntOrNull() ?: 60, "NONA")
+        "alarm" -> arg.split(":").let { system.setAlarm(it[0].toInt(), it.getOrElse(1) { "0" }.toInt(), "NONA") }
         "device" -> system.deviceInfo()
         "home" -> NexaAccessibilityService.instance?.pressKey("home") ?: "GAGAL: aksesibilitas belum aktif"
         "screen" -> NexaAccessibilityService.instance?.dumpScreen() ?: "GAGAL: aksesibilitas belum aktif"
@@ -395,6 +395,90 @@ class NexaBridge(private val act: MainActivity) {
     @JavascriptInterface fun libraryUpdate(id: String, title: String, author: String) =
         com.natan.nexa.agent.Library.update(ctx, id, title, author)
     @JavascriptInterface fun libraryRemove(id: String) = com.natan.nexa.agent.Library.remove(ctx, id)
+
+    // ------------------------------------------------------------------ panggilan suara (Halo Nona)
+    @JavascriptInterface fun wakeInfo(): String {
+        val pick = try { com.natan.nexa.wake.WakeChoice.pick(ctx) } catch (_: Exception) { null }
+        val active = when {
+            pick == null -> "Pengenal suara Google (ada bip)"
+            pick.first != null -> "Model terlatih \"${pick.first!!.phrase}\" (tanpa bip)"
+            else -> "Rekaman pribadi \"${pick.second!!.phrase}\" (tanpa bip)"
+        }
+        return JSONObject()
+            .put("engine", com.natan.nexa.wake.WakeEngine.available(ctx))
+            .put("models", JSONArray(com.natan.nexa.wake.WakeEngine.models(ctx)))
+            .put("personal", com.natan.nexa.wake.PersonalWake.info(ctx))
+            .put("active", active).toString()
+    }
+
+    /** Tunda pendengar latar & Live supaya mikrofon bebas untuk merekam / menguji. */
+    private fun freeMic(): Boolean {
+        if (LiveVoiceService.isActive) { emit("wake", JSONObject().put("text", "Matikan Live dulu, lalu coba lagi.")); return false }
+        com.natan.nexa.wake.WakeWordService.pause(ctx)
+        return true
+    }
+    private fun resumeWake() { if (prefs.bool("wake_enabled")) com.natan.nexa.wake.WakeWordService.start(ctx) }
+
+    @JavascriptInterface fun wakeRecord() {
+        if (!has(Manifest.permission.RECORD_AUDIO)) { act.runOnUiThread { requestPermissions() }; return }
+        if (!freeMic()) return
+        scope.launch {
+            val r = withContext(Dispatchers.IO) {
+                try {
+                    Thread.sleep(400)
+                    android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 80).apply {
+                        startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 150); Thread.sleep(220); release()
+                    }
+                    val peak = com.natan.nexa.wake.PersonalWake.recordSample(ctx)
+                    val n = com.natan.nexa.wake.PersonalWake.samples(ctx).size
+                    if (peak < 1500) "Rekaman ke-$n terlalu pelan (puncak $peak). Bicara lebih dekat ke mic, atau hapus lalu ulangi."
+                    else "Rekaman ke-$n tersimpan."
+                } catch (e: Exception) { "Gagal merekam: ${e.message?.take(80)}" }
+            }
+            resumeWake()
+            emit("wake", JSONObject().put("text", r).put("refresh", true))
+        }
+    }
+
+    @JavascriptInterface fun wakeClear() { com.natan.nexa.wake.PersonalWake.clearSamples(ctx); emit("wake", JSONObject().put("text", "Rekaman dihapus.").put("refresh", true)) }
+
+    @JavascriptInterface fun wakeBuild(phrase: String) {
+        scope.launch {
+            val r = withContext(Dispatchers.IO) {
+                try { com.natan.nexa.wake.PersonalWake.build(ctx, phrase.trim().lowercase()) } catch (e: Exception) { "Gagal: ${e.message?.take(80)}" }
+            }
+            restartWake()
+            emit("wake", JSONObject().put("text", r).put("refresh", true))
+        }
+    }
+
+    @JavascriptInterface fun wakeExport(phrase: String) {
+        scope.launch {
+            val r = withContext(Dispatchers.IO) { com.natan.nexa.wake.PersonalWake.export(ctx, phrase.trim().lowercase()) }
+            emit("wake", JSONObject().put("text", r))
+        }
+    }
+
+    @JavascriptInterface fun wakeTest() {
+        if (!has(Manifest.permission.RECORD_AUDIO)) { act.runOnUiThread { requestPermissions() }; return }
+        if (!freeMic()) return
+        scope.launch {
+            emit("wake", JSONObject().put("text", "Ucapkan panggilanmu sekarang (6 detik)…"))
+            val r = withContext(Dispatchers.IO) {
+                try { com.natan.nexa.wake.WakeChoice.test(ctx, 6000) } catch (e: Exception) { "Gagal menguji: ${e.message?.take(80)}" }
+            }
+            resumeWake()
+            emit("wake", JSONObject().put("text", r))
+        }
+    }
+
+    /** Pengaturan panggilan berubah → mulai ulang pendengar latar (bila menyala). */
+    @JavascriptInterface fun restartWake() {
+        if (com.natan.nexa.wake.WakeWordService.isRunning) {
+            com.natan.nexa.wake.WakeWordService.pause(ctx)
+            act.window.decorView.postDelayed({ com.natan.nexa.wake.WakeWordService.start(ctx) }, 600)
+        }
+    }
 
     // ------------------------------------------------------------------ sutradara AI
     /** Cek kamera sekarang (dibacakan). */
@@ -463,7 +547,7 @@ class NexaBridge(private val act: MainActivity) {
     }
 
     @JavascriptInterface fun openAccessibilityComponent() = act.runOnUiThread {
-        // Beberapa HP mendukung lompat langsung ke layanan NEXA
+        // Beberapa HP mendukung lompat langsung ke layanan NONA
         val cn = ComponentName(ctx, NexaAccessibilityService::class.java).flattenToString()
         val i = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).putExtra(":settings:fragment_args_key", cn)
         act.startActivity(i)

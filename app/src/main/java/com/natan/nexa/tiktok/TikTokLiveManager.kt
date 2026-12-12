@@ -98,7 +98,7 @@ object TikTokLiveManager {
                         openSocket("$base/events?token=${p.backendToken}")
                         val r = withContext(Dispatchers.IO) {
                             JSONObject(String(Http.post("$httpBase/connect", JSONObject().put("username", user),
-                                mapOf("X-Nexa-Token" to p.backendToken), 60_000)))
+                                mapOf("X-Nona-Token" to p.backendToken), 60_000)))
                         }
                         emitInfo("Tersambung ke live @${r.optString("username")}")
                     } catch (e: Exception) {
@@ -115,7 +115,7 @@ object TikTokLiveManager {
         if (!direct) {
             val httpBase = p.str("tt_bridge").trimEnd('/').replace("ws://", "http://").replace("wss://", "https://")
             scope.launch(Dispatchers.IO) {
-                try { Http.post("$httpBase/disconnect", JSONObject(), mapOf("X-Nexa-Token" to p.backendToken)) } catch (_: Exception) {}
+                try { Http.post("$httpBase/disconnect", JSONObject(), mapOf("X-Nona-Token" to p.backendToken)) } catch (_: Exception) {}
             }
         }
         manualClose = true

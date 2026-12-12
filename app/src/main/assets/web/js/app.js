@@ -1,5 +1,5 @@
 /* =========================================================================
-   NEXA AI BY NATAN — logika antarmuka
+   NONA AI BY NATAN — logika antarmuka
    Kotlin ⇄ JS: window.Android (NexaBridge.kt) dan window.NEXA.onEvent(...)
    ========================================================================= */
 (function () {
@@ -23,13 +23,22 @@
 
   // ---------------------------------------------------------------- navigasi
   let page = 'home';
-  function go(p) {
+  // Riwayat halaman untuk tombol kembali: kembali = tutup yang terakhir dibuka saja
+  const hist = [];
+  const scrollOf = {};
+  function go(p, fromBack) {
     if (p === 'live') { A.toggleLive(); return; }
     if (window.NEXA_GATE && window.NEXA_GATE(p)) return;   // izin awal / wajib login
+    if (!fromBack && p !== page) {
+      scrollOf[page] = $('#main').scrollTop;
+      if (p === 'home' || p === 'onboard' || p === 'login') hist.length = 0;
+      else if (hist.length && hist[hist.length - 1] === p) hist.pop();   // kembali ke halaman sebelumnya lewat tombol
+      else if (!['onboard', 'login'].includes(page)) { hist.push(page); if (hist.length > 30) hist.shift(); }
+    }
     page = p;
     $$('.page').forEach((el) => el.classList.toggle('active', el.id === 'page-' + p));
     $$('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.go === p));
-    $('#main').scrollTop = 0;
+    $('#main').scrollTop = fromBack ? (scrollOf[p] || 0) : 0;
     if (p === 'control') { renderApps(); renderNotes(); }
     if (p === 'settings') loadSettings();
     if (p === 'tiktok') renderSfxSlots();
@@ -46,8 +55,8 @@
       if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
     });
     $('#rateVal').textContent = Number(S.tt_rate || 1).toFixed(2);
-    $$('.aname').forEach((el) => (el.textContent = S.assistant_name || 'Nexa'));
-    $('#orbHint').innerHTML = `Ketuk orb untuk ngobrol, atau ucapkan <b>"${esc(S.assistant_name || 'Nexa')}"</b>`;
+    $$('.aname').forEach((el) => (el.textContent = S.assistant_name || 'Nona'));
+    $('#orbHint').innerHTML = `Ketuk orb untuk ngobrol, atau ucapkan <b>"${esc(S.assistant_name || 'Nona')}"</b>`;
     $('#ttUser').value = S.tt_username || '';
     labelToggles();
     renderTemplates();
@@ -105,7 +114,7 @@
     $('#keysResult').innerHTML = '<div class="hint">Menyimpan & mengecek…</div>'; A.checkKeys();
   });
   function renderKeys(d) {
-    const names = { gemini: 'Gemini API key kamu', firebase: 'Akun & server NEXA (Firebase)', tiktok: 'Kunci TikTok LIVE (dari pembuat)' };
+    const names = { gemini: 'Gemini API key kamu', firebase: 'Akun & server NONA (Firebase)', tiktok: 'Kunci TikTok LIVE (dari pembuat)' };
     $('#keysResult').innerHTML = Object.keys(names).map((k) => {
       const v = d[k] || 'kosong';
       const ic = v === 'ok' ? '✅' : v === 'kosong' ? '⚪' : '❌';
@@ -115,7 +124,7 @@
   }
   $('#gVoiceTest').addEventListener('click', () => {
     toast('Membuat contoh suara…');
-    A.previewVoice($('#gVoice').value || 'gemini:Kore', `Halo, aku ${S.assistant_name || 'Nexa'}! Gimana kabarnya hari ini? Aku siap bantu kamu kapan aja.`);
+    A.previewVoice($('#gVoice').value || 'gemini:Kore', `Halo, aku ${S.assistant_name || 'Nona'}! Gimana kabarnya hari ini? Aku siap bantu kamu kapan aja.`);
   });
 
   // Aksesibilitas: setiap tombol nyala/mati dibaca TalkBack sebagai "sakelar" lengkap dengan namanya
@@ -188,21 +197,21 @@
     $('#wakeToggle').checked = !!status.wake || !!S.wake_enabled;
     setLive(!!status.live);
     setTikTok(!!status.tiktok);
-    if (status.version) $('#verText').textContent = `NEXA AI BY NATAN · v${status.version}`;
+    if (status.version) $('#verText').textContent = `NONA AI BY NATAN · v${status.version}`;
   }
 
   function setLive(on) {
     $('#orb').classList.toggle('live', on);
     $('#orbLabel').textContent = on ? 'MENDENGAR' : 'KETUK';
     $('#orbHint').innerHTML = on ? 'Silakan bicara — kamu bisa <b>menyela</b> kapan saja. Ketuk lagi untuk berhenti.'
-      : `Ketuk orb untuk ngobrol, atau ucapkan <b>"${esc(S.assistant_name || 'Nexa')}"</b>`;
+      : `Ketuk orb untuk ngobrol, atau ucapkan <b>"${esc(S.assistant_name || 'Nona')}"</b>`;
     $('#liveTag').style.display = on ? '' : 'none';
     $('#liveTag').className = 'tag live';
     $$('#nav .center').forEach((b) => b.classList.toggle('on', on));
   }
 
   $('#orb').addEventListener('click', () => A.toggleLive());
-  $('#wakeToggle').addEventListener('change', (e) => { A.setWake(e.target.checked); toast(e.target.checked ? `Ucapkan "${S.assistant_name || 'Nexa'}" untuk memanggil` : 'Panggil-suara dimatikan'); });
+  $('#wakeToggle').addEventListener('change', (e) => { A.setWake(e.target.checked); toast(e.target.checked ? `Ucapkan "${S.assistant_name || 'Nona'}" untuk memanggil` : 'Panggil-suara dimatikan'); });
   $('#permBtn').addEventListener('click', () => A.requestPermissions());
   $$('[data-open]').forEach((b) => b.addEventListener('click', () => A.openSetting(b.dataset.open)));
   $$('[data-url]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); A.openUrl(a.dataset.url); }));
@@ -223,7 +232,7 @@
     if (box.querySelector('.empty')) box.innerHTML = '';
     const el = document.createElement('div');
     el.className = 'ev';
-    const ic = text.startsWith('Kamu') ? '🗣️' : text.startsWith('🔧') ? '🛠️' : /^(Nexa|Lunara|\w+):/.test(text) ? '✨' : '•';
+    const ic = text.startsWith('Kamu') ? '🗣️' : text.startsWith('🔧') ? '🛠️' : /^(Nona|Lunara|\w+):/.test(text) ? '✨' : '•';
     el.innerHTML = `<span class="ic">${ic}</span><div class="b">${esc(text)}</div>`;
     box.prepend(el);
     while (box.children.length > 40) box.lastChild.remove();
@@ -239,9 +248,9 @@
 
   function onLog(text) {
     addHomeLog(text);
-    const name = (S.assistant_name || 'Nexa');
+    const name = (S.assistant_name || 'Nona');
     if (/^Kamu( \(ketik\))?:/.test(text)) addChat('me', text.replace(/^Kamu( \(ketik\))?:\s*/, ''));
-    else if (text.startsWith(name + ':') || text.startsWith('Nexa:')) addChat('ai', text.replace(/^[^:]+:\s*/, ''));
+    else if (text.startsWith(name + ':') || text.startsWith('Nona:')) addChat('ai', text.replace(/^[^:]+:\s*/, ''));
     else if (!text.startsWith('Perintah:') && !text.startsWith('Jawaban:')) addChat('sys', text);
   }
 
@@ -461,6 +470,15 @@
     A.saveNotes(JSON.stringify(arr)); $('#noteInput').value = ''; renderNotes();
   });
 
+  // Urutan bagian lipat (<details>) yang dibuka, untuk tombol kembali
+  const openDetails = [];
+  document.addEventListener('toggle', (e) => {
+    const d = e.target;
+    if (!(d instanceof HTMLDetailsElement)) return;
+    const i = openDetails.indexOf(d); if (i >= 0) openDetails.splice(i, 1);
+    if (d.open) openDetails.push(d);
+  }, true);
+
   // ---------------------------------------------------------------- event dari Kotlin
   window.NEXA = {
     onEvent(raw) {
@@ -481,9 +499,17 @@
     },
     back() {
       if (page === 'onboard' || page === 'login') return false;
-      if (page === 'sfx') { A.sfxStop(); go('tiktok'); return true; }
-      if (page !== 'home') { go('home'); return true; }
-      return false;
+      // 1. tutup bagian lipat (tutorial, dll.) yang terakhir dibuka di halaman ini
+      const det = openDetails.filter((d) => d.open && d.closest('.page.active'));
+      if (det.length) { const d = det[det.length - 1]; d.open = false; const s = d.querySelector('summary'); if (s) s.focus(); return true; }
+      // 2. tutup kategori pengaturan / tampilan di dalam halaman (account.js)
+      if (window.NEXA_BACK_EXT && window.NEXA_BACK_EXT(page)) return true;
+      // 3. kembali ke halaman sebelumnya
+      if (page === 'sfx') A.sfxStop();
+      while (hist.length && hist[hist.length - 1] === page) hist.pop();
+      if (hist.length) { go(hist.pop(), true); return true; }
+      if (page !== 'home') { go('home', true); return true; }
+      return false;   // di Beranda: aplikasi ke latar belakang
     },
   };
 
@@ -494,11 +520,11 @@
   loadSettings();
   try { status = JSON.parse(A.getStatus()); } catch (e) { status = {}; }
   renderStatus();
-  addChat('sys', 'Halo! Aku ' + (S.assistant_name || 'Nexa') + '. Ketik atau tekan 🎙️ untuk mulai.');
+  addChat('sys', 'Halo! Aku ' + (S.assistant_name || 'Nona') + '. Ketik atau tekan 🎙️ untuk mulai.');
 
   // ---------------------------------------------------------------- tiruan untuk pratinjau browser
   function mockBridge() {
-    const st = { gemini_key: '', assistant_name: 'Nexa', wake_words: 'nexa', gemini_voice: 'Kore', tt_rate: 1.05, tt_sfx_on: true, tt_sfx_vol: 80, tt_sfx_max_sec: 6, tt_sfx_big_coins: 100,
+    const st = { gemini_key: '', assistant_name: 'Nona', wake_words: 'nexa', gemini_voice: 'Kore', tt_rate: 1.05, tt_sfx_on: true, tt_sfx_vol: 80, tt_sfx_max_sec: 6, tt_sfx_big_coins: 100,
       tt_sfx_follow: '{"n":"Vine Boom","u":"x.mp3"}', tt_on_follow: true, tt_on_like: true, tt_on_gift: true,
       tt_tpl_follow: 'Terima kasih {nama} sudah follow!', tt_tpl_like: 'Makasih {nama} tap-tapnya!', tt_tpl_gift: 'Terima kasih {nama} untuk {jumlah} {hadiah}!',
       tt_min_coins: 1, tt_like_min: 15, tt_cooldown_sec: 30, onboarded: /onboard/.test(location.hash) ? false : true, fb_configured: true, premium_enabled: false, session: /login/.test(location.hash) ? '' : 'u1',
@@ -511,7 +537,7 @@
       notes: () => '[]', saveNotes: noop, tiktokConnect: () => 'OK: menyambung', tiktokDisconnect: noop, tiktokTest: noop, tiktokPause: noop, tiktokStats: () => '',
       openUrl: noop, previewVoice: noop, checkKeys: noop, sfxPreview: noop, sfxStop: noop, pasteText: () => '', setOnboarded: () => (st.onboarded = true),
       permStatus: () => '{"overlay":false,"mic":true,"runtime":false,"accessibility":false,"notifications":false,"battery":false,"sdk":34}',
-      deviceId: () => 'A1B2C3D4E5F6', directorCheck: noop, libraryList: () => '[{"id":"b1","title":"The Deception of Allah Volume 1","author":"Christian Prince","pages":878,"words":210000}]', libraryAdd: noop, libraryUpdate: noop, libraryRemove: noop, liveStart: noop, premiumAllowed: () => true, isOwner: () => false, premiumCheck: () => '{"invalid":true}',
+      deviceId: () => 'A1B2C3D4E5F6', directorCheck: noop, wakeInfo: () => JSON.stringify({ engine: true, active: 'Model terlatih "halo nona" (tanpa bip)', models: [{ slug: 'halo_nona', phrase: 'halo nona', recall: 0.93 }, { slug: 'halo_bima', phrase: 'halo bima', recall: 0.9 }], personal: { samples: 3, ready: false } }), wakeRecord: noop, wakeBuild: noop, wakeExport: noop, wakeClear: noop, wakeTest: noop, restartWake: noop, libraryList: () => '[{"id":"b1","title":"The Deception of Allah Volume 1","author":"Christian Prince","pages":878,"words":210000}]', libraryAdd: noop, libraryUpdate: noop, libraryRemove: noop, liveStart: noop, premiumAllowed: () => true, isOwner: () => false, premiumCheck: () => '{"invalid":true}',
       fb: (id, action) => setTimeout(() => window.NEXA.onEvent({ type: 'api', data: { id, ok: !!fbMock[action], status: 200, data: fbMock[action] || { error: 'pratinjau' } } }), 50) };
   }
 })();

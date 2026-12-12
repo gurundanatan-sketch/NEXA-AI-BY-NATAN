@@ -4,7 +4,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Server pribadi NEXA (Cloudflare Workers). Bila aktif, semua panggilan Gemini,
+ * Server pribadi NONA (Cloudflare Workers). Bila aktif, semua panggilan Gemini,
  * Fish Audio, Live, dan TikTok dialihkan ke server — kunci API tidak pernah ada di HP.
  * Kunci "SERVER" adalah penanda: artinya "pakai kunci yang tersimpan di server".
  */
@@ -35,7 +35,7 @@ object Route {
         return u to h
     }
 
-    /** Buka koneksi HTTP dengan header; otomatis lewat server NEXA bila kuncinya "SERVER". */
+    /** Buka koneksi HTTP dengan header; otomatis lewat server NONA bila kuncinya "SERVER". */
     fun open(url: String, headers: Map<String, String>): HttpURLConnection {
         val (u, h) = apply(url, headers)
         return (URL(u).openConnection() as HttpURLConnection).apply {

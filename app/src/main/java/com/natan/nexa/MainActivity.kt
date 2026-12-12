@@ -24,13 +24,13 @@ import com.natan.nexa.wake.WakeWordService
 import org.json.JSONObject
 
 /**
- * Layar utama NEXA AI BY NATAN.
+ * Layar utama NONA AI BY NATAN.
  * Tampilan dibuat dengan HTML/CSS/JS (assets/web) di WebView, terhubung ke Kotlin lewat NexaBridge.
  */
 class MainActivity : AppCompatActivity() {
 
     companion object {
-        /** true saat layar NEXA sedang tampil (untuk memanggil Nexa dari luar aplikasi). */
+        /** true saat layar NONA sedang tampil (untuk memanggil Nona dari luar aplikasi). */
         @Volatile var visible = false
     }
 
@@ -142,7 +142,7 @@ class MainActivity : AppCompatActivity() {
             intent.removeExtra("live_wake")
             if (!LiveVoiceService.isActive) LiveVoiceService.start(this, greet = true,
                 command = intent.getStringExtra("live_command").orEmpty())
-            // Dipanggil dari luar aplikasi → kembali ke aplikasi sebelumnya, Nexa tetap mendengarkan.
+            // Dipanggil dari luar aplikasi → kembali ke aplikasi sebelumnya, Nona tetap mendengarkan.
             if (intent.getBooleanExtra("back_after", false)) web.postDelayed({ moveTaskToBack(true) }, 1200)
             return
         }

@@ -1,8 +1,10 @@
-name: Build NEXA AI APK
+name: Build NONA AI APK
 
 on:
   push:
     branches: [ main ]
+    # rekaman suara untuk pelatihan tidak perlu memicu build APK
+    paths-ignore: [ "wakeword/recordings/**" ]
     tags: [ "v*" ]
   pull_request:
   workflow_dispatch:
@@ -65,7 +67,7 @@ jobs:
       - name: Ganti nama APK
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/release/*.apk out/NEXA-AI-BY-NATAN-v8.0.${{ github.run_number }}.apk
+          cp app/build/outputs/apk/release/*.apk out/NONA-AI-BY-NATAN-v9.0.${{ github.run_number }}.apk
 
       - uses: actions/upload-artifact@v4
         with:

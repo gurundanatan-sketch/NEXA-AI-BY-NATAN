@@ -15,8 +15,8 @@ import com.natan.nexa.wake.WakeWordService
 
 /**
  * Foreground service (tipe mikrofon) yang menjaga sesi Live tetap hidup
- * saat NEXA membuka aplikasi lain atau layar dimatikan.
- * Setelah sesi selesai, pendengar wake word ("Nexa") dinyalakan lagi bila aktif.
+ * saat NONA membuka aplikasi lain atau layar dimatikan.
+ * Setelah sesi selesai, pendengar wake word ("Nona") dinyalakan lagi bila aktif.
  */
 class LiveVoiceService : Service() {
 
@@ -83,7 +83,7 @@ class LiveVoiceService : Service() {
         session?.stop()
         session = null
         onStateChange?.invoke(false)
-        // Setelah tidur otomatis / mode diam: dengarkan panggilan "Nexa" di HP (tanpa kuota)
+        // Setelah tidur otomatis / mode diam: dengarkan panggilan "Nona" di HP (tanpa kuota)
         val p = Prefs(this)
         val sleepWake = p.bool("sleep_wake")
         p.put("sleep_wake", false)

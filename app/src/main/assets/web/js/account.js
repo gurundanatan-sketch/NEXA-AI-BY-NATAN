@@ -1,5 +1,5 @@
 /* =========================================================================
-   NEXA AI BY NATAN — Izin awal, Login (Firebase: email / Google), Akun,
+   NONA AI BY NATAN — Izin awal, Login (Firebase: email / Google), Akun,
    Saran & masukan, Premium (sementara nonaktif), Pengaturan berkategori.
    Memakai window.NEXA_UI dari app.js dan Android.fb(...) (NexaBridge.kt).
    ========================================================================= */
@@ -86,11 +86,11 @@
   // ------------------------------------------------------------------ layar izin
   const PERMS = [
     ['runtime', '🎤', 'Mikrofon, telepon, notifikasi & Bluetooth', 'Mendengar suaramu, angkat telepon, kirim pemberitahuan, headset', () => A.requestPermissions()],
-    ['overlay', '🪟', 'Tampil di atas aplikasi lain', 'Agar Nexa bisa dipanggil dari aplikasi mana saja', () => A.openSetting('overlay')],
+    ['overlay', '🪟', 'Tampil di atas aplikasi lain', 'Agar Nona bisa dipanggil dari aplikasi mana saja', () => A.openSetting('overlay')],
     ['accessibility', '♿', 'Aksesibilitas (kontrol layar)', 'Membaca layar, klik, ketik, scroll — wajib untuk kontrol HP', () => (A.openAccessibilityComponent ? A.openAccessibilityComponent() : A.openSetting('accessibility'))],
     ['notifications', '💬', 'Akses notifikasi', 'Membaca & membalas chat, tahu ada telepon masuk', () => A.openSetting('notifications')],
-    ['battery', '🔋', 'Abaikan hemat baterai', 'Agar Nexa tetap aktif di latar belakang', () => A.openSetting('battery')],
-    ['assistant', '🧭', 'Asisten default (opsional)', 'Tahan tombol Home/Power untuk memanggil Nexa', () => A.openSetting('assistant')],
+    ['battery', '🔋', 'Abaikan hemat baterai', 'Agar Nona tetap aktif di latar belakang', () => A.openSetting('battery')],
+    ['assistant', '🧭', 'Asisten default (opsional)', 'Tahan tombol Home/Power untuk memanggil Nona', () => A.openSetting('assistant')],
   ];
   let perm = {};
   function readPerms() { try { perm = JSON.parse(A.permStatus()); } catch (e) { perm = {}; } return perm; }
@@ -109,7 +109,7 @@
     }));
     const locked = (perm.sdk || 0) >= 33 && (!perm.accessibility || !perm.notifications);
     $('#onbRestricted').style.display = locked && wizTried ? '' : 'none';
-    $('#onbNext').textContent = S().onboarded ? 'Selesai ✓' : (loggedIn() || !S().fb_configured ? 'Mulai pakai NEXA ›' : 'Lanjut ke login ›');
+    $('#onbNext').textContent = S().onboarded ? 'Selesai ✓' : (loggedIn() || !S().fb_configured ? 'Mulai pakai NONA ›' : 'Lanjut ke login ›');
   }
   let wizQueue = [], wizWait = false, wizTried = false;
   function wizNext() {
@@ -194,7 +194,7 @@
   });
   $('#loginSkip').addEventListener('click', () => { skipLogin = true; go('home'); });
 
-  /** Nexa aktif otomatis & menyapa nama pengguna. */
+  /** Nona aktif otomatis & menyapa nama pengguna. */
   function greet(justLoggedIn) {
     const acc = account();
     if (!acc || S().auto_greet === false || !premiumOK() || !S().gemini_key) return;
@@ -285,7 +285,7 @@
   $('#premWa').addEventListener('click', () => {
     if (!loggedIn()) { toast('Login dulu ya'); return go('login'); }
     const acc = account();
-    const msg = `Halo Baginda Natan, saya mau berlangganan NEXA Premium (${PRICE}/bulan).\n` +
+    const msg = `Halo Baginda Natan, saya mau berlangganan NONA Premium (${PRICE}/bulan).\n` +
       `Sudah transfer ke ${BANK}.\nAkun: ${acc.name} (${acc.login})\nID perangkat: ${$('#devId').textContent}\n(bukti transfer terlampir)`;
     A.openUrl(`https://wa.me/${WA}?text=${encodeURIComponent(msg)}`);
   });
@@ -364,8 +364,15 @@
 
   // ------------------------------------------------------------------ pengaturan berkategori
   const CAT_TITLE = { umum: 'Umum', suara: 'Pengaturan suara', bahasa: 'Bahasa', terbatas: 'Izin setelan terbatas',
-    izin: 'Izin & sistem', pustaka: 'Pustaka pribadi', kunci: 'Kunci API Gemini', tentang: 'Tentang NEXA & Tutorial' };
+    izin: 'Izin & sistem', pustaka: 'Pustaka pribadi', panggil: 'Panggilan suara', kunci: 'Kunci API Gemini', tentang: 'Tentang NONA & Tutorial' };
+  let curCat = null;
+  // Tombol kembali: kategori pengaturan yang terbuka ditutup dulu (kembali ke daftar menu pengaturan)
+  window.NEXA_BACK_EXT = (p) => {
+    if (p === 'settings' && curCat) { const c = curCat; showCat(null); const b = $(`#setMenu [data-cat="${c}"]`); if (b) b.focus(); return true; }
+    return false;
+  };
   function showCat(cat) {
+    curCat = cat || null;
     $('#setMenu').style.display = cat ? 'none' : '';
     $('#setBack').style.display = cat ? '' : 'none';
     $('#setTitle').textContent = cat ? CAT_TITLE[cat] || 'Pengaturan' : 'Pengaturan';
@@ -373,9 +380,10 @@
       const show = el.dataset.scat === cat && !el.classList.contains('manual-voice');
       el.style.display = show ? '' : 'none';
     });
-    $('#saveSettings').style.display = cat && !['terbatas', 'tentang', 'kunci', 'izin', 'pustaka'].includes(cat) ? '' : 'none';
+    $('#saveSettings').style.display = cat && !['terbatas', 'tentang', 'kunci', 'izin', 'pustaka', 'panggil'].includes(cat) ? '' : 'none';
     if (cat === 'izin') renderPerms();
     if (cat === 'pustaka' && window.NEXA_LIB) window.NEXA_LIB();
+    if (cat === 'panggil' && window.NEXA_WAKE) window.NEXA_WAKE();
     if (cat === 'kunci') $('#keysResult').innerHTML = '';
     $('#main').scrollTop = 0;
   }
@@ -390,7 +398,7 @@
   $('#permWizard').addEventListener('click', () => go('onboard'));
   $('#askAbout').addEventListener('click', () => {
     if (!S().gemini_key) { toast('Isi Gemini API key dulu ya'); return showCat('kunci'); }
-    A.liveStart('[INFO SISTEM] Pengguna minta kamu menjelaskan seluruh fungsi, keunggulan, dan manfaat aplikasi NEXA, ' +
+    A.liveStart('[INFO SISTEM] Pengguna minta kamu menjelaskan seluruh fungsi, keunggulan, dan manfaat aplikasi NONA, ' +
       'termasuk siapa penciptanya. Jelaskan santai, runtut, dan tidak terlalu panjang.');
   });
 

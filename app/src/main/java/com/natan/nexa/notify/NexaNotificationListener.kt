@@ -13,7 +13,7 @@ import android.service.notification.StatusBarNotification
  * - reply(): Direct Reply lewat RemoteInput tanpa membuka aplikasinya
  * - onIncomingCall: dipanggil saat ada telepon masuk (untuk diumumkan)
  *
- * Diaktifkan pengguna lewat: Pengaturan → Notifikasi → Akses notifikasi → Nexa.
+ * Diaktifkan pengguna lewat: Pengaturan → Notifikasi → Akses notifikasi → Nona.
  */
 class NexaNotificationListener : NotificationListenerService() {
 
