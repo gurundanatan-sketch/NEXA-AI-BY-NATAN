@@ -182,7 +182,7 @@ class LiveSession(
         if (oa) startVoiceWorker()
         // Live TikTok + soundcard USB: Nona pakai mic HP & suara biasa (tanpa mode panggilan), soundcard untuk TikTok
         tiktokShare = com.natan.nexa.wake.MicPolicy.shareWithTikTok(context)
-        if (tiktokShare) log("🎙️ TikTok terbuka — Nona mendengar lewat mic HP, soundcard tetap untuk siaran TikTok.")
+        if (tiktokShare) log("🎙️ Live TikTok — Nona mendengar lewat mic HP, soundcard tetap untuk siaran TikTok.")
         else setupAudioRoute(true)
         startPlayer()
         authMode = goodMode

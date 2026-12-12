@@ -8,13 +8,37 @@ import com.natan.nexa.accessibility.NexaAccessibilityService
 
 /**
  * Berbagi mikrofon dengan TikTok.
- * Soundcard USB (mis. H8 MAX) hanya bisa dipakai SATU aplikasi. Saat TikTok tampil di layar:
+ * Soundcard USB (mis. H8 MAX) hanya bisa dipakai SATU aplikasi. Saat di layar kamera/live TikTok
+ * (TikTok tampil + kamera sedang dipakai):
  *  - "hp"    (bawaan): Nona mendengar lewat mic bawaan HP, soundcard dibiarkan untuk TikTok
  *  - "lepas"        : Nona berhenti mendengar sama sekali selama TikTok terbuka
  *  - "sama"         : tidak diubah (Nona tetap memakai mic yang sama dengan TikTok)
  */
 object MicPolicy {
     private val TIKTOK = listOf("musically", "trill", "ugc.aweme", "tiktok")
+
+    // Kamera sedang dipakai aplikasi lain (TikTok di layar persiapan live / siaran / rekam video).
+    private val busyCams = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+    @Volatile private var watching = false
+    /** Dipanggil saat kamera mulai/berhenti dipakai (supaya mic langsung pindah). */
+    @Volatile var onChange: (() -> Unit)? = null
+
+    fun watchCamera(ctx: Context) {
+        if (watching) return
+        watching = true
+        try {
+            val cm = ctx.applicationContext.getSystemService(Context.CAMERA_SERVICE) as android.hardware.camera2.CameraManager
+            cm.registerAvailabilityCallback(object : android.hardware.camera2.CameraManager.AvailabilityCallback() {
+                override fun onCameraUnavailable(id: String) { busyCams.add(id); onChange?.invoke() }
+                override fun onCameraAvailable(id: String) { busyCams.remove(id); onChange?.invoke() }
+            }, android.os.Handler(android.os.Looper.getMainLooper()))
+        } catch (_: Exception) { watching = false }
+    }
+
+    val cameraBusy: Boolean get() = busyCams.isNotEmpty()
+
+    /** Sedang di layar kamera/live TikTok (bukan sekadar menonton video atau membuka profil). */
+    fun tiktokLive(): Boolean = tiktokFront() && cameraBusy
 
     fun tiktokFront(): Boolean {
         val p = NexaAccessibilityService.frontPackage
@@ -40,8 +64,8 @@ object MicPolicy {
 
     /** true = pakai mic bawaan HP supaya soundcard bebas untuk TikTok. */
     fun shareWithTikTok(ctx: Context): Boolean =
-        tiktokFront() && mode(ctx) == "hp" && externalInput(ctx) && builtinMic(ctx) != null
+        tiktokLive() && mode(ctx) == "hp" && externalInput(ctx) && builtinMic(ctx) != null
 
     /** true = jangan mendengar sama sekali selama TikTok terbuka. */
-    fun releaseForTikTok(ctx: Context): Boolean = tiktokFront() && mode(ctx) == "lepas"
+    fun releaseForTikTok(ctx: Context): Boolean = tiktokLive() && mode(ctx) == "lepas"
 }

@@ -206,7 +206,7 @@ class WakeWordService : Service() {
         // Dengan izin "Tampil di atas aplikasi lain", Nona membuka dirinya sebentar lalu kembali ke latar.
         val overlayOk = android.os.Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(this)
         val liveTikTok = com.natan.nexa.accessibility.NexaAccessibilityService.instance?.micOverlayShown == true ||
-            MicPolicy.tiktokFront()   // jangan menutupi TikTok (siaran bisa terjeda)
+            MicPolicy.tiktokLive()   // jangan menutupi layar live TikTok (siaran bisa terjeda)
         if (!com.natan.nexa.MainActivity.visible && overlayOk && !liveTikTok) {
             try {
                 startActivity(android.content.Intent(this, com.natan.nexa.MainActivity::class.java)
@@ -272,6 +272,7 @@ class WakeWordService : Service() {
 
     // ------------------------------------------------------------------ pendengar mandiri (WakeEngine)
     @Volatile private var engineOn = false
+    @Volatile private var policyDirty = false
 
     @SuppressLint("MissingPermission")
     private fun startEngine(): Boolean {
@@ -291,6 +292,8 @@ class WakeWordService : Service() {
         if (prefs.bool("diag_log")) AgentRunner.log("🩺 Pendengar mandiri: \"$label\" (" +
             (if (model != null) "model terlatih" else "rekaman pribadi") + ", tanpa bip, ${engine.backend}) · kepekaan $sens")
         engineOn = true
+        MicPolicy.watchCamera(this)
+        MicPolicy.onChange = { policyDirty = true }      // kamera dibuka/ditutup → mic langsung pindah
         Thread {
             val buf = ShortArray(WakeEngine.CHUNK)
             var best = if (model != null) 0f else Float.MAX_VALUE
@@ -303,12 +306,13 @@ class WakeWordService : Service() {
                 while (engineOn && !stopped) {
                     // Berbagi mic dengan TikTok (soundcard USB hanya bisa satu aplikasi)
                     val now = System.currentTimeMillis()
-                    if (now - lastPolicy > 1000) {
+                    if (now - lastPolicy > 1000 || policyDirty) {
+                        policyDirty = false
                         lastPolicy = now
                         val release = MicPolicy.releaseForTikTok(this)
                         if (release && recording) {
                             rec.stop(); recording = false
-                            if (prefs.bool("diag_log")) AgentRunner.log("🩺 TikTok terbuka — Nona melepas mic (pengaturan: lepas mic).")
+                            if (prefs.bool("diag_log")) AgentRunner.log("🩺 Live TikTok — Nona melepas mic (pengaturan: lepas mic).")
                         }
                         if (release) { Thread.sleep(1000); continue }
                         val share = MicPolicy.shareWithTikTok(this)
@@ -316,7 +320,7 @@ class WakeWordService : Service() {
                             rec.setPreferredDevice(if (share) MicPolicy.builtinMic(this) else null)
                             usingBuiltin = share
                             if (prefs.bool("diag_log")) AgentRunner.log(if (share)
-                                "🩺 TikTok terbuka — Nona mendengar lewat mic HP, soundcard untuk TikTok."
+                                "🩺 Layar live TikTok — Nona mendengar lewat mic HP, soundcard untuk TikTok."
                                 else "🩺 Nona kembali memakai mic utama.")
                             if (recording) { rec.stop(); recording = false }   // buka ulang supaya rute mic pindah
                         }

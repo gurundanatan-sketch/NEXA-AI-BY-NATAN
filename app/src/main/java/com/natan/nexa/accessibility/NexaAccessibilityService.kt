@@ -45,6 +45,7 @@ class NexaAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        com.natan.nexa.wake.MicPolicy.watchCamera(this)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
