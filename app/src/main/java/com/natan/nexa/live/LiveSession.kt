@@ -608,6 +608,7 @@ class LiveSession(
      * Tutup sesi otomatis bila tidak ada percakapan selama live_idle_sec (hemat kuota).
      * Saat ada tamu di live TikTok: diam lagi lebih cepat (tt_guest_requiet_sec) setelah selesai dipakai.
      */
+    @Volatile private var kbSince = 0L
     private fun startIdleWatch() {
         Thread {
             while (running.get()) {
@@ -615,12 +616,20 @@ class LiveSession(
                 val guest = com.natan.nexa.tiktok.LiveCompanion.guestPresent && prefs.bool("tt_guest_quiet")
                 val idleMs = if (guest) prefs.int("tt_guest_requiet_sec").coerceAtLeast(5) * 1000L
                     else prefs.int("live_idle_sec") * 1000L
+                // Keyboard terbuka (mengetik / dikte) & Nona sedang tidak bicara/bekerja → tidur, lepaskan mic & audio
+                val kb = com.natan.nexa.accessibility.NexaAccessibilityService.instance?.keyboardOpen() == true
+                if (kb) { if (kbSince == 0L) kbSince = System.currentTimeMillis() } else kbSince = 0L
+                if (!guest && kbSince > 0 && System.currentTimeMillis() - kbSince > 3000 &&
+                    System.currentTimeMillis() - lastActivity > 4000 && System.currentTimeMillis() - lastPlayMs > 2000 && playQueue.isEmpty()) {
+                    sleep("⌨️ Keyboard terbuka — Nona tidur supaya TalkBack & dikte lancar. Panggil \"${prefs.assistantName}\" kalau butuh.")
+                    break
+                }
                 if (idleMs <= 0) continue
                 val idle = System.currentTimeMillis() - lastActivity > idleMs &&
                     System.currentTimeMillis() - lastPlayMs > idleMs && playQueue.isEmpty()
                 if (idle && running.get()) {
                     sleep(if (guest) "🤫 Masih ada tamu di live — Nona diam lagi. Panggil \"${prefs.assistantName}\" kalau butuh."
-                        else "💤 Nona tidur otomatis (tidak ada obrolan ${idleMs / 60000} menit). " +
+                        else "💤 Nona tidur (tidak ada obrolan ${if (idleMs < 60000) "${idleMs / 1000} detik" else "${idleMs / 60000} menit"}). " +
                             "Panggil \"${prefs.assistantName}\" untuk lanjut — obrolan tetap diingat.")
                     break
                 }

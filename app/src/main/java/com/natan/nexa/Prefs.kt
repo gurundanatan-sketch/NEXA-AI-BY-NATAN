@@ -27,6 +27,8 @@ class Prefs(context: Context) {
             if (ww.isBlank() || ww.startsWith("nexa")) e.putString("wake_words", DEFAULTS["wake_words"] as String)
             e.apply()
         }
+        // v10.1: Nona hanya aktif saat dipakai — tidur 20 detik setelah obrolan selesai (mic & suara kembali bebas untuk TalkBack/dikte)
+        if (!sp.getBoolean("mig_idle20", false)) sp.edit().putInt("live_idle_sec", 20).putBoolean("mig_idle20", true).apply()
         if (!sp.getBoolean("mig_bible_tb", false)) sp.edit().putString("bible_version", "tb").putBoolean("mig_bible_tb", true).apply()
     }
 
@@ -49,7 +51,7 @@ class Prefs(context: Context) {
             "wake_words" to "halo nona, hallo nona, alo nona, helo nona, nona",
             "wake_enabled" to true,
             "wake_mute_beep" to true,
-            "live_idle_sec" to 120,              // tidur otomatis setelah 2 menit tanpa obrolan (0 = tidak pernah)
+            "live_idle_sec" to 20,               // tidur otomatis 20 detik setelah obrolan selesai (0 = tidak pernah)
             // --- Gemini ---
             "server_url" to "",
             "app_token" to "",

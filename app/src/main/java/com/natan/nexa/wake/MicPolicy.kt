@@ -66,6 +66,22 @@ object MicPolicy {
     fun shareWithTikTok(ctx: Context): Boolean =
         tiktokLive() && mode(ctx) == "hp" && externalInput(ctx) && builtinMic(ctx) != null
 
+    /**
+     * Mic sedang dibutuhkan pihak lain → pendengar panggilan melepas mic:
+     *  - keyboard tampil (mengetik dengan TalkBack / dikte suara keyboard)
+     *  - aplikasi lain sedang merekam (mis. dikte Google, rekam suara, panggilan)
+     */
+    fun micWantedByOthers(ctx: Context, own: android.media.AudioRecord?): Boolean {
+        if (NexaAccessibilityService.instance?.keyboardOpen() == true) return true
+        if (android.os.Build.VERSION.SDK_INT >= 29) try {
+            val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            if (own != null) {
+                if (own.activeRecordingConfiguration?.isClientSilenced == true) return true
+            } else if (am.activeRecordingConfigurations.isNotEmpty()) return true
+        } catch (_: Exception) {}
+        return false
+    }
+
     /** true = jangan mendengar sama sekali selama TikTok terbuka. */
     fun releaseForTikTok(ctx: Context): Boolean = tiktokLive() && mode(ctx) == "lepas"
 }

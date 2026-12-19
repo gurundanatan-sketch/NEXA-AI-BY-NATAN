@@ -316,10 +316,12 @@ class WakeWordService : Service() {
                     if (now - lastPolicy > 1000 || policyDirty) {
                         policyDirty = false
                         lastPolicy = now
-                        val release = MicPolicy.releaseForTikTok(this)
+                        val busy = MicPolicy.micWantedByOthers(this, if (recording) rec else null)
+                        val release = busy || MicPolicy.releaseForTikTok(this)
                         if (release && recording) {
                             rec.stop(); recording = false
-                            if (prefs.bool("diag_log")) AgentRunner.log("🩺 Live TikTok — Nona melepas mic (pengaturan: lepas mic).")
+                            if (prefs.bool("diag_log")) AgentRunner.log(if (busy) "🩺 Keyboard/dikte memakai mic — pendengar Nona istirahat sebentar."
+                                else "🩺 Live TikTok — Nona melepas mic (pengaturan: lepas mic).")
                         }
                         if (release) { Thread.sleep(1000); continue }
                         val share = MicPolicy.shareWithTikTok(this)

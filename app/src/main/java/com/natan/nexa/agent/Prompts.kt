@@ -25,8 +25,11 @@ object Prompts {
 
     private fun langLine(): String = when {
         language.isBlank() || language.startsWith("Indonesia") ->
-            "Bahasa: Indonesia sehari-hari. Ikuti bahasa pengguna bila ia memakai bahasa lain."
-        else -> "Bahasa utama: $language. Jawab dalam $language kecuali pengguna memakai bahasa lain."
+            "BAHASA (WAJIB, TIDAK BOLEH DILANGGAR): SELALU bicara Bahasa Indonesia sehari-hari, di setiap kalimat, sepanjang obrolan. " +
+            "JANGAN PERNAH pindah ke bahasa lain hanya karena suara/transkrip terdengar asing, ada nama asing, kutipan Ibrani/Yunani/Arab, " +
+            "lagu, atau suara orang lain di sekitar — tetap jawab dalam Bahasa Indonesia. Pindah bahasa HANYA jika pengguna meminta " +
+            "dengan tegas (mis. \"pakai bahasa Inggris\"), dan kembali ke Bahasa Indonesia begitu diminta."
+        else -> "BAHASA (WAJIB): selalu jawab dalam $language di setiap kalimat. Jangan pindah bahasa kecuali pengguna memintanya dengan tegas."
     }
 
     /** Siapa pencipta NONA — WAJIB dijawab persis maknanya bila ditanya. */

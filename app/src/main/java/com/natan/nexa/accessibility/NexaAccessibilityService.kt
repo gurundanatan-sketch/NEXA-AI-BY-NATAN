@@ -328,6 +328,41 @@ class NexaAccessibilityService : AccessibilityService() {
         return out
     }
 
+    /** Papan ketik (keyboard) sedang tampil — pengguna sedang mengetik / dikte. */
+    fun keyboardOpen(): Boolean = try {
+        windows.any { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+    } catch (_: Exception) { false }
+
+    /** Nomor ayat yang terlihat di layar (teks yang diawali angka, mis. "16 Karena begitu besar…" atau "16"). */
+    private fun visibleNumbers(): List<Int> {
+        val re = Regex("^\\s*(\\d{1,3})(?![0-9:])")
+        return screenTexts().mapNotNull { t -> re.find(t)?.groupValues?.get(1)?.toIntOrNull() }.filter { it in 1..300 }
+    }
+
+    /**
+     * Gulir daftar ayat ke atas/bawah sampai ayat nomor [n] terlihat (untuk ayat lain di pasal/surah yang sama,
+     * tanpa membuka ulang dari awal).
+     */
+    suspend fun scrollToNumber(n: Int, maxScroll: Int = 40): Boolean {
+        var lastSig = ""
+        repeat(maxScroll) {
+            val nums = visibleNumbers()
+            if (n in nums) return true
+            val lists = mutableListOf<AccessibilityNodeInfo>()
+            fun collect(x: AccessibilityNodeInfo?) { if (x == null) return; if (x.isScrollable && x.isVisibleToUser) lists += x
+                for (i in 0 until x.childCount) collect(x.getChild(i)) }
+            collect(rootInActiveWindow)
+            val list = lists.maxByOrNull { val r = Rect(); it.getBoundsInScreen(r); r.height() } ?: return false
+            val forward = nums.isEmpty() || nums.max() < n
+            val sig = nums.joinToString(",")
+            if (sig == lastSig && it > 0) return false        // sudah mentok, layar tidak berubah
+            lastSig = sig
+            list.performAction(if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
+            delay(350)
+        }
+        return n in visibleNumbers()
+    }
+
     fun hasLabel(label: String, exact: Boolean): Boolean = findNode(rootInActiveWindow) { n ->
         val t = (n.text ?: "").toString().trim().lowercase(); val d = (n.contentDescription ?: "").toString().trim().lowercase()
         if (exact) t == label.lowercase() || d == label.lowercase() else label.lowercase() in labelLc(n)

@@ -56,6 +56,7 @@ class AppShortcuts(private val context: Context) {
         launcherApps().filter { (l, p) -> keywords.any { k -> k in l.lowercase() || k in p.lowercase() } }
 
     companion object {
+        @Volatile private var last: Last? = null
         val BIBLE_KEYS = listOf("alkitab", "bible", "youversion", "sabda", "imb")
         val QURAN_KEYS = listOf("quran", "qur'an", "qur’an", "kemenag", "mushaf")
         val HADITH_KEYS = listOf("hadits", "hadith", "hadis")
@@ -88,6 +89,19 @@ class AppShortcuts(private val context: Context) {
         return null
     }
 
+    /** Bacaan terakhir yang dibuka di aplikasi (untuk lanjut ke ayat lain tanpa mengulang dari awal). */
+    private data class Last(val kind: String, val pkg: String, val group: String)
+
+    private fun stillOpen(kind: String, pkg: String): Boolean =
+        last?.let { it.kind == kind && it.pkg == pkg } == true && NexaAccessibilityService.frontPackage == pkg
+
+    private suspend fun scrollAndRead(n: Int): String? {
+        val svc = NexaAccessibilityService.instance ?: return null
+        if (!svc.scrollToNumber(n)) return null
+        delay(300)
+        return readFromScreen(n, emptyList(), 2000)
+    }
+
     private fun screenNow(): String = NexaAccessibilityService.instance?.screenTexts()?.take(40)?.joinToString(" | ").orEmpty()
 
     /**
@@ -104,6 +118,20 @@ class AppShortcuts(private val context: Context) {
             ?: findApp("app_alkitab", listOf("Alkitab"), BIBLE_KEYS)
             ?: return "GAGAL: aplikasi Alkitab tidak ditemukan di HP. Tawarkan membacakan ayatnya dengan alat alkitab."
 
+        val group = "$idx:$pasal"
+        if (v1 > 0 && stillOpen("alkitab", pkg)) {
+            if (last?.group == group) {
+                // Masih di kitab & pasal yang sama → cukup gulir ke ayatnya
+                scrollAndRead(v1)?.let { text ->
+                    return "OK: $label — digulir ke $ref (pasal yang sama). TEKS DI LAYAR (bacakan PERSIS ini): \"$text\""
+                }
+            } else if (!pkg.startsWith("yuku.alkitab") && "sirma.mobile.bible" !in pkg) {
+                last = Last("alkitab", pkg, group)
+                return "LANJUT: $label sudah terbuka (JANGAN buka ulang dari awal). Langsung pindah ke $name pasal $pasal lewat " +
+                    "judul kitab/pasal di bagian atas atau kolom cari → gulir ke ayat $v1 → read_screen untuk memastikan tampil → " +
+                    "bacakan PERSIS dari layar. Layar sekarang: ${screenNow()}"
+            }
+        }
         var opened = false
         if (pkg.startsWith("yuku.alkitab")) {      // Alkitab (yuku): langsung ke ayatnya. ari = kitab<<16 | pasal<<8 | ayat
             val ari = (idx shl 16) or (pasal shl 8) or v1.coerceAtLeast(1)
@@ -115,8 +143,9 @@ class AppShortcuts(private val context: Context) {
             opened = start(Intent(Intent.ACTION_VIEW, Uri.parse("youversion://bible?reference=$r")).setPackage(pkg))
         }
         if (!opened && !launch(pkg)) return "GAGAL: $label tidak bisa dibuka."
-        delay(1500)
-        if (v1 > 0) readFromScreen(v1, listOf(name.substringAfter(' ').take(4), "$pasal"))?.let { text ->
+        last = Last("alkitab", pkg, group)
+        delay(if (opened) 900 else 1500)
+        if (v1 > 0) (readFromScreen(v1, listOf(name.substringAfter(' ').take(4), "$pasal"), 4000) ?: scrollAndRead(v1))?.let { text ->
             return "OK: $label menampilkan $ref di layar. TEKS DI LAYAR (bacakan PERSIS ini, jangan dari ingatan): \"$text\""
         }
         return "LANJUT: $label sudah dibuka tapi $ref BELUM terlihat di layar. Langkah: read_screen → pilih/ketik kitab " +
@@ -128,7 +157,22 @@ class AppShortcuts(private val context: Context) {
     suspend fun openQuran(surah: String, ayat: Int): String {
         val (label, pkg) = findApp("app_quran", listOf("Qur'an Kemenag", "Quran Kemenag", "Al-Qur'an Kemenag"), QURAN_KEYS)
             ?: return "GAGAL: aplikasi Al-Qur'an tidak ditemukan di HP. Tawarkan membacakan ayatnya dengan alat quran."
+        val sKey = surah.trim().lowercase()
+        if (stillOpen("quran", pkg)) {
+            if (last?.group == sKey) {
+                // Masih di surah yang sama → cukup gulir ke ayatnya
+                scrollAndRead(ayat)?.let { text ->
+                    return "OK: $label — digulir ke QS $surah ayat $ayat (surah yang sama). TEKS DI LAYAR (bacakan PERSIS ini): \"$text\""
+                }
+            } else {
+                last = Last("quran", pkg, sKey)
+                return "LANJUT: $label sudah terbuka (JANGAN buka ulang dari awal / jangan ke menu utama). Langsung pindah ke " +
+                    "surah $surah (lewat nama surah di atas, daftar surah, atau kolom cari) → gulir ke ayat $ayat → read_screen untuk " +
+                    "memastikan tampil → bacakan PERSIS dari layar. Layar sekarang: ${screenNow()}"
+            }
+        }
         if (!launch(pkg)) return "GAGAL: $label tidak bisa dibuka."
+        last = Last("quran", pkg, sKey)
         delay(1800)
         val svc = NexaAccessibilityService.instance
         val menu = svc?.clickLabel(listOf("quran per ayat", "qur'an per ayat", "quran perayat", "per ayat"), exact = false, timeoutMs = 3000) == true
@@ -145,7 +189,14 @@ class AppShortcuts(private val context: Context) {
     suspend fun openHadith(kitab: String, nomor: Int): String {
         val (label, pkg) = findApp("app_hadits", listOf("Ensi Hadits", "Ensiklopedia Hadits", "Ensiklopedi Hadits"), HADITH_KEYS)
             ?: return "GAGAL: aplikasi hadits tidak ditemukan di HP. Tawarkan membacakan haditsnya dengan alat hadits."
+        if (stillOpen("hadits", pkg)) {
+            last = Last("hadits", pkg, kitab.lowercase())
+            return "LANJUT: $label sudah terbuka (JANGAN buka ulang dari awal). Dari layar sekarang langsung cari kitab $kitab " +
+                "nomor $nomor (kolom cari / daftar) → read_screen untuk memastikan tampil → bacakan PERSIS dari layar, sebut " +
+                "\"HR. $kitab no. $nomor\". Layar sekarang: ${screenNow()}"
+        }
         if (!launch(pkg)) return "GAGAL: $label tidak bisa dibuka."
+        last = Last("hadits", pkg, kitab.lowercase())
         delay(1800)
         return "LANJUT: $label dibuka. Langkah: read_screen → pilih kitab $kitab (atau kolom cari) → nomor hadits $nomor → " +
             "read_screen lagi untuk MEMASTIKAN hadits itu tampil → bacakan PERSIS dari layar, sebut \"HR. $kitab no. $nomor\". " +
