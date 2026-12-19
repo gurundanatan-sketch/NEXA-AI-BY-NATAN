@@ -51,7 +51,8 @@ class Prefs(context: Context) {
             "wake_words" to "halo nona, hallo nona, alo nona, helo nona, nona",
             "wake_enabled" to true,
             "wake_mute_beep" to true,
-            "live_idle_sec" to 20,               // tidur otomatis 20 detik setelah obrolan selesai (0 = tidak pernah)
+            "live_idle_sec" to 20,
+            "wake_voice_only" to true,           // panggilan hanya dari suara pemilik (bila ada rekaman pribadi)               // tidur otomatis 20 detik setelah obrolan selesai (0 = tidak pernah)
             // --- Gemini ---
             "server_url" to "",
             "app_token" to "",

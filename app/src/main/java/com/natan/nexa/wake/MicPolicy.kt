@@ -66,6 +66,41 @@ object MicPolicy {
     fun shareWithTikTok(ctx: Context): Boolean =
         tiktokLive() && mode(ctx) == "hp" && externalInput(ctx) && builtinMic(ctx) != null
 
+    // ---------------------------------------------------------------- suara TalkBack
+    // TalkBack (dan suara aksesibilitas lain) diputar dengan penggunaan audio USAGE_ASSISTANCE_ACCESSIBILITY.
+    // Selama TalkBack bicara (+ sedikit jeda), Nona tidak mendengarkan supaya tidak bangun / menjawab suara TalkBack.
+    @Volatile private var a11yActive = false
+    @Volatile private var a11yLastMs = 0L
+    @Volatile private var pbWatching = false
+
+    private fun isA11y(c: android.media.AudioPlaybackConfiguration) =
+        c.audioAttributes.usage == android.media.AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY
+
+    fun watchSpeech(ctx: Context) {
+        if (pbWatching) return
+        pbWatching = true
+        try {
+            val am = ctx.applicationContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            am.registerAudioPlaybackCallback(object : AudioManager.AudioPlaybackCallback() {
+                override fun onPlaybackConfigChanged(configs: MutableList<android.media.AudioPlaybackConfiguration>) {
+                    val on = configs.any { isA11y(it) }
+                    if (on || a11yActive) a11yLastMs = System.currentTimeMillis()
+                    a11yActive = on
+                }
+            }, android.os.Handler(android.os.Looper.getMainLooper()))
+        } catch (_: Exception) { pbWatching = false }
+    }
+
+    /** TalkBack sedang bicara, atau baru selesai kurang dari [tailMs] yang lalu. */
+    fun a11ySpeaking(ctx: Context, tailMs: Long = 900): Boolean {
+        watchSpeech(ctx)
+        if (!a11yActive) try {
+            val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            if (am.activePlaybackConfigurations.any { isA11y(it) }) { a11yActive = true; a11yLastMs = System.currentTimeMillis() }
+        } catch (_: Exception) {}
+        return a11yActive || System.currentTimeMillis() - a11yLastMs < tailMs
+    }
+
     /**
      * Mic sedang dibutuhkan pihak lain → pendengar panggilan melepas mic:
      *  - keyboard tampil (mengetik dengan TalkBack / dikte suara keyboard)

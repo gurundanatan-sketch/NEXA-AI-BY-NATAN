@@ -707,6 +707,8 @@ class LiveSession(
                 // Mode tanpa barge-in: bisukan mic selama Nona bicara
                 val speaking = System.currentTimeMillis() - lastPlayMs < 400
                 if (!prefs.liveBargeIn && speaking) continue
+                // Selama TalkBack bicara, yang dikirim ke Nona hanya hening — Nona tidak menjawab suara TalkBack
+                if (com.natan.nexa.wake.MicPolicy.a11ySpeaking(context, 600)) java.util.Arrays.fill(buf, 0.toByte())
                 val b64 = Base64.encodeToString(buf, 0, n, Base64.NO_WRAP)
                 send(JSONObject().put("realtimeInput", JSONObject().put("audio",
                     JSONObject().put("data", b64).put("mimeType", "audio/pcm;rate=$rate"))))
