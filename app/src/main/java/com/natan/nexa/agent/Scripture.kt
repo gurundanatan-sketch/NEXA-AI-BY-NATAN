@@ -65,6 +65,9 @@ sama dengan kata Allah. Sebut sumber tiap penjelasan. Bila ditanya perbedaan pen
         return BOOKS.keys.firstOrNull { norm(it).startsWith(n) && n.length >= 3 }
     }
 
+    /** Urutan kitab 0 (Kejadian) – 65 (Wahyu) + nama bakunya; null bila tidak dikenal. */
+    fun bookIndex(name: String): Pair<Int, String>? = book(name)?.let { b -> BOOKS.keys.indexOf(b) to b }
+
     /** verses: "16", "16-18", "" (seluruh pasal, dibatasi). */
     fun bible(bookName: String, chapter: Int, verses: String, version: String): String {
         val b = book(bookName) ?: return "GAGAL: kitab \"$bookName\" tidak dikenal. Sebutkan nama kitab Alkitab bahasa Indonesia."

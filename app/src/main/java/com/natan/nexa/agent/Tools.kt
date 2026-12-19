@@ -28,6 +28,13 @@ object Tools {
     fun declarations(forLive: Boolean = false): JSONArray = JSONArray()
         .put(fn("open_app", "Buka aplikasi terpasang berdasarkan nama atau package.",
             JSONObject().put("name", str("Nama aplikasi, mis. YouTube")), listOf("name")))
+        .put(fn("buka_ayat_di_aplikasi", "Buka ayat/pasal Alkitab LANGSUNG di aplikasi Alkitab yang terpasang (bukan membacakan). Pakai bila pengguna menyuruh membuka/menampilkan ayat di aplikasi Alkitab.",
+            JSONObject().put("kitab", str("Nama kitab, mis. Yohanes")).put("pasal", int("Pasal"))
+                .put("ayat", str("Ayat, mis. 16 atau 16-18; kosong = seluruh pasal"))
+                .put("aplikasi", str("Nama aplikasi Alkitab bila disebut pengguna, mis. Alkitab SABDA / YouVersion")),
+            listOf("kitab", "pasal")))
+        .put(fn("putar_musik_acak", "Putar musik/lagu: buka lagu ACAK dari folder Download (bagian Audio) di aplikasi Files lalu nyalakan tombol Acak. Pakai untuk 'putar musik', 'putar lagu', 'setel lagu'.",
+            JSONObject().put("folder", str("Folder, bawaan Download")), listOf()))
         .put(fn("click", "Klik elemen layar bernomor.",
             JSONObject().put("index", int("Nomor elemen [n]")), listOf("index")))
         .put(fn("type_text", "Ketik teks ke kolom input bernomor.",

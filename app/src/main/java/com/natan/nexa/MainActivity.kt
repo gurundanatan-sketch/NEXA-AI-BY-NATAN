@@ -138,6 +138,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
+        if (intent?.getStringExtra("ask_perm") == "audio") {
+            intent.removeExtra("ask_perm")
+            permissionLauncher.launch(arrayOf(if (android.os.Build.VERSION.SDK_INT >= 33)
+                android.Manifest.permission.READ_MEDIA_AUDIO else android.Manifest.permission.READ_EXTERNAL_STORAGE))
+            return
+        }
         if (intent?.getBooleanExtra("live_wake", false) == true) {
             intent.removeExtra("live_wake")
             if (!LiveVoiceService.isActive) LiveVoiceService.start(this, greet = true,

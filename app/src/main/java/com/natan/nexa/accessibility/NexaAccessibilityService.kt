@@ -10,6 +10,7 @@ import android.view.View
 import android.view.WindowManager
 import android.graphics.Path
 import android.graphics.Rect
+import kotlinx.coroutines.delay
 import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -275,6 +276,105 @@ class NexaAccessibilityService : AccessibilityService() {
     private fun hideMicOverlayNow() {
         overlay?.let { try { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(it) } catch (_: Exception) {} }
         overlay = null
+    }
+
+    // ------------------------------------------------------------------ otomasi berlabel (tanpa nomor elemen)
+    private fun labelLc(n: AccessibilityNodeInfo) =
+        ((n.text ?: "").toString() + " | " + (n.contentDescription ?: "").toString()).lowercase()
+
+    private fun findNode(root: AccessibilityNodeInfo?, match: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? {
+        if (root == null) return null
+        if (root.isVisibleToUser && match(root)) return root
+        for (i in 0 until root.childCount) findNode(root.getChild(i), match)?.let { return it }
+        return null
+    }
+
+    private suspend fun clickNode(n: AccessibilityNodeInfo): Boolean {
+        var t: AccessibilityNodeInfo? = n
+        while (t != null && !t.isClickable) t = t.parent
+        if (t?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return true
+        val r = Rect(); n.getBoundsInScreen(r)
+        return tap(r.exactCenterX(), r.exactCenterY())
+    }
+
+    /** Tunggu & klik elemen yang teks/deskripsinya SAMA PERSIS (exact) atau MEMUAT salah satu [labels]. */
+    suspend fun clickLabel(labels: List<String>, exact: Boolean, timeoutMs: Long = 4000): Boolean {
+        val want = labels.map { it.lowercase() }
+        val end = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < end) {
+            val n = findNode(rootInActiveWindow) { node ->
+                val t = (node.text ?: "").toString().trim().lowercase()
+                val d = (node.contentDescription ?: "").toString().trim().lowercase()
+                if (exact) want.any { it == t || it == d } else want.any { it in t || it in d }
+            }
+            if (n != null) return clickNode(n)
+            delay(300)
+        }
+        return false
+    }
+
+    fun hasLabel(label: String, exact: Boolean): Boolean = findNode(rootInActiveWindow) { n ->
+        val t = (n.text ?: "").toString().trim().lowercase(); val d = (n.contentDescription ?: "").toString().trim().lowercase()
+        if (exact) t == label.lowercase() || d == label.lowercase() else label.lowercase() in labelLc(n)
+    } != null
+
+    /** Cari elemen yang memuat [label] sambil menggulir daftar ke bawah, lalu klik. */
+    suspend fun scrollFindClick(label: String, maxScroll: Int = 12): Boolean {
+        val l = label.lowercase()
+        repeat(maxScroll + 1) {
+            findNode(rootInActiveWindow) { l in labelLc(it) }?.let { return clickNode(it) }
+            // daftar yang bisa digulir & paling tinggi (bukan baris tab di atas)
+            val lists = mutableListOf<AccessibilityNodeInfo>()
+            fun collect(n: AccessibilityNodeInfo?) { if (n == null) return; if (n.isScrollable && n.isVisibleToUser) lists += n
+                for (i in 0 until n.childCount) collect(n.getChild(i)) }
+            collect(rootInActiveWindow)
+            val list = lists.maxByOrNull { val r = Rect(); it.getBoundsInScreen(r); r.height() } ?: return false
+            if (!list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) return false
+            delay(450)
+        }
+        return false
+    }
+
+    /**
+     * Pastikan tombol sakelar (mis. "Acak"/"Shuffle") di layar aktif. Mengembalikan hasilnya untuk dibacakan.
+     * Status dibaca dari isChecked / stateDescription / label ("nonaktifkan acak" = sudah aktif).
+     */
+    suspend fun ensureOn(keywords: List<String>): String {
+        fun find(n: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
+            if (n == null) return null
+            val label = ((n.contentDescription ?: "").toString() + " " + (n.text ?: "").toString()).lowercase()
+            if (keywords.any { it in label } && n.isVisibleToUser) return n
+            for (i in 0 until n.childCount) find(n.getChild(i))?.let { return it }
+            return null
+        }
+        fun isOn(n: AccessibilityNodeInfo): Boolean? {
+            if (n.isCheckable) return n.isChecked
+            val st = (if (Build.VERSION.SDK_INT >= 30) n.stateDescription?.toString() else null).orEmpty().lowercase()
+            val label = (n.contentDescription ?: n.text ?: "").toString().lowercase()
+            return when {
+                "nonaktif" in st || " off" in " $st" || "mati" in st -> false
+                "aktif" in st || " on" in " $st" -> true
+                "nonaktifkan" in label || "matikan" in label || "turn off" in label || "disable" in label -> true
+                "aktifkan" in label || "turn on" in label || "enable" in label -> false
+                else -> null
+            }
+        }
+        var node: AccessibilityNodeInfo? = null
+        repeat(10) { if (node == null) { node = find(rootInActiveWindow); if (node == null) delay(400) } }
+        val n = node ?: return "tombol acak tidak ditemukan di layar"
+        if (isOn(n) == true) return "acak sudah aktif"
+        var t: AccessibilityNodeInfo? = n
+        while (t != null && !t.isClickable) t = t.parent
+        val ok = t?.performAction(AccessibilityNodeInfo.ACTION_CLICK) ?: run {
+            val r = Rect(); n.getBoundsInScreen(r); tap(r.exactCenterX(), r.exactCenterY())
+        }
+        delay(600)
+        val after = find(rootInActiveWindow)?.let { isOn(it) }
+        return when {
+            !ok -> "gagal menekan tombol acak"
+            after == false -> "tombol acak sudah ditekan, tapi tampaknya belum aktif"
+            else -> "acak diaktifkan"
+        }
     }
 
     /** Paket aplikasi yang sedang tampil (mis. TikTok). */

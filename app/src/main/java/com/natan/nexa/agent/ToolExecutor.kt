@@ -36,6 +36,7 @@ class ToolExecutor(context: Context, private val log: (String) -> Unit) {
     private val app = context.applicationContext
     private val prefs = Prefs(app)
     private val system = SystemActions(app)
+    private val shortcuts = AppShortcuts(app)
     private val calls = CallController(app)
     private val media = MediaClient(
         app, prefs.geminiApiKey, prefs.agentModel, prefs.imageModel,
@@ -46,6 +47,7 @@ class ToolExecutor(context: Context, private val log: (String) -> Unit) {
     private val screenChanging = setOf(
         "open_app", "click", "type_text", "scroll", "press_key", "open_url",
         "dial", "send_whatsapp", "open_settings", "wait", "read_screen", "navigate", "share_text",
+        "buka_ayat_di_aplikasi", "putar_musik_acak",
     )
 
     val assistantName: String get() = prefs.assistantName
@@ -89,6 +91,12 @@ class ToolExecutor(context: Context, private val log: (String) -> Unit) {
 
             // --- sistem ---
             "open_app" -> system.openApp(a.getString("name"))
+            "buka_ayat_di_aplikasi" -> shortcuts.openVerse(a.optString("kitab"), a.optInt("pasal", 1), a.optString("ayat"), a.optString("aplikasi"))
+            "putar_musik_acak" -> {
+                if (!shortcuts.hasAudioPermission()) app.startActivity(android.content.Intent(app, com.natan.nexa.MainActivity::class.java)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("ask_perm", "audio"))
+                shortcuts.playRandom(a.optString("folder"))
+            }
             "open_url" -> system.openUrl(a.getString("url"))
             "dial" -> system.dial(a.getString("number"))
             "send_whatsapp" -> system.whatsapp(a.getString("phone"), a.getString("message"))
