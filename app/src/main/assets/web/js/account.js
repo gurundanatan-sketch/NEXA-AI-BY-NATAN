@@ -384,6 +384,7 @@
     if (cat === 'izin') renderPerms();
     if (cat === 'pustaka' && window.NEXA_LIB) window.NEXA_LIB();
     if (cat === 'panggil' && window.NEXA_WAKE) window.NEXA_WAKE();
+    if (cat === 'umum' && window.NEXA_SCRIPT_APPS) window.NEXA_SCRIPT_APPS();
     if (cat === 'kunci') $('#keysResult').innerHTML = '';
     $('#main').scrollTop = 0;
   }

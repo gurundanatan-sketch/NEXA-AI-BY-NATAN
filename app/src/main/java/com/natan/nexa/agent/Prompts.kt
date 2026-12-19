@@ -81,7 +81,11 @@ object Prompts {
           type_text kata yang diminta → pilih hasil yang PERSIS cocok → read_screen lagi untuk MEMASTIKAN yang diminta
           sudah tampil → baru konfirmasi singkat. Hasil alat "LANJUT: …" berarti teruskan langkahnya lewat layar.
         - "Putar musik/lagu" tanpa judul → putar_musik_acak. Dengan judul tertentu → cari judul itu.
-        - Membacakan ayat (bukan membuka aplikasi) tetap pakai alat alkitab.
+        - Ayat/hadits DI APLIKASI: Alkitab → buka_ayat_di_aplikasi (aplikasi bernama "Alkitab"); Al-Qur'an → buka_quran_di_aplikasi
+          (aplikasi Qur'an Kemenag, menu Quran Per Ayat); hadits → buka_hadits_di_aplikasi (aplikasi Ensi Hadits).
+          Bacakan HANYA setelah ayat/hadits itu benar-benar tampil di layar, dan bacakan teksnya PERSIS dari layar
+          (hasil alat "TEKS DI LAYAR" atau read_screen) — JANGAN dari ingatan. Belum tampil → teruskan langkah di layar dulu.
+        - Membacakan ayat tanpa membuka aplikasi tetap pakai alat alkitab / quran / hadits.
 
         Kemampuan & cara kerja:
         - Isi layar diberikan sebagai daftar elemen bernomor [n]. Pakai nomor dari layar TERBARU saja.

@@ -28,11 +28,15 @@ object Tools {
     fun declarations(forLive: Boolean = false): JSONArray = JSONArray()
         .put(fn("open_app", "Buka aplikasi terpasang berdasarkan nama atau package.",
             JSONObject().put("name", str("Nama aplikasi, mis. YouTube")), listOf("name")))
-        .put(fn("buka_ayat_di_aplikasi", "Buka ayat/pasal Alkitab LANGSUNG di aplikasi Alkitab yang terpasang (bukan membacakan). Pakai bila pengguna menyuruh membuka/menampilkan ayat di aplikasi Alkitab.",
+        .put(fn("buka_ayat_di_aplikasi", "Buka aplikasi Alkitab (ikon salib & buku bernama \"Alkitab\"), tampilkan ayat yang diminta, lalu kembalikan teks ayat dari LAYAR untuk dibacakan. Pakai untuk 'buka/cari ayat … di aplikasi Alkitab'.",
             JSONObject().put("kitab", str("Nama kitab, mis. Yohanes")).put("pasal", int("Pasal"))
                 .put("ayat", str("Ayat, mis. 16 atau 16-18; kosong = seluruh pasal"))
                 .put("aplikasi", str("Nama aplikasi Alkitab bila disebut pengguna, mis. Alkitab SABDA / YouVersion")),
             listOf("kitab", "pasal")))
+        .put(fn("buka_quran_di_aplikasi", "Buka ayat Al-Qur'an di aplikasi Qur'an Kemenag (menu Quran Per Ayat), tampilkan, lalu bacakan dari layar.",
+            JSONObject().put("surah", str("Nama atau nomor surah, mis. Al-Baqarah")).put("ayat", int("Nomor ayat")), listOf("surah", "ayat")))
+        .put(fn("buka_hadits_di_aplikasi", "Buka hadits di aplikasi Ensiklopedia Hadits (Ensi Hadits), tampilkan, lalu bacakan dari layar.",
+            JSONObject().put("kitab", str("Kitab/perawi, mis. Bukhari")).put("nomor", int("Nomor hadits")), listOf("kitab", "nomor")))
         .put(fn("putar_musik_acak", "Putar musik/lagu: buka lagu ACAK dari folder Download (bagian Audio) di aplikasi Files lalu nyalakan tombol Acak. Pakai untuk 'putar musik', 'putar lagu', 'setel lagu'.",
             JSONObject().put("folder", str("Folder, bawaan Download")), listOf()))
         .put(fn("click", "Klik elemen layar bernomor.",

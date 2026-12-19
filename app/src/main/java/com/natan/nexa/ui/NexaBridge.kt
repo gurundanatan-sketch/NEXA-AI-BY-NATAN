@@ -398,6 +398,15 @@ class NexaBridge(private val act: MainActivity) {
         com.natan.nexa.agent.Library.update(ctx, id, title, author)
     @JavascriptInterface fun libraryRemove(id: String) = com.natan.nexa.agent.Library.remove(ctx, id)
 
+    // ------------------------------------------------------------------ aplikasi kitab pilihan
+    @JavascriptInterface fun scriptureApps(): String {
+        val s = com.natan.nexa.agent.AppShortcuts(ctx)
+        fun arr(k: List<String>) = JSONArray().apply { s.candidates(k).forEach { put(JSONObject().put("label", it.first).put("pkg", it.second)) } }
+        return JSONObject().put("alkitab", arr(com.natan.nexa.agent.AppShortcuts.BIBLE_KEYS))
+            .put("quran", arr(com.natan.nexa.agent.AppShortcuts.QURAN_KEYS))
+            .put("hadits", arr(com.natan.nexa.agent.AppShortcuts.HADITH_KEYS)).toString()
+    }
+
     // ------------------------------------------------------------------ panggilan suara (Halo Nona)
     @JavascriptInterface fun wakeInfo(): String {
         val pick = try { com.natan.nexa.wake.WakeChoice.pick(ctx) } catch (_: Exception) { null }

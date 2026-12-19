@@ -47,7 +47,7 @@ class Prefs(context: Context) {
             // --- Asisten ---
             "assistant_name" to "Nona",
             "wake_words" to "halo nona, hallo nona, alo nona, helo nona, nona",
-            "wake_enabled" to false,
+            "wake_enabled" to true,
             "wake_mute_beep" to true,
             "live_idle_sec" to 120,              // tidur otomatis setelah 2 menit tanpa obrolan (0 = tidak pernah)
             // --- Gemini ---
@@ -116,6 +116,9 @@ class Prefs(context: Context) {
             "tt_overlay_pos" to "kiri_bawah",    // kiri_bawah | kanan_bawah | kiri_atas | kanan_atas
             "tt_guest_quiet" to true,            // ada tamu naik → Nona diam otomatis, bangun hanya saat dipanggil
             "tt_guest_requiet_sec" to 20,        // setelah dipanggil saat ada tamu: diam lagi bila tidak ada obrolan
+            "app_alkitab" to "auto",              // aplikasi kitab pilihan pengguna (package) atau auto
+            "app_quran" to "auto",
+            "app_hadits" to "auto",
             "wake_mode" to "auto",               // auto = pendengar mandiri bila ada model/rekaman, google = cara lama (ada bip)
             "wake_model" to "auto",              // auto | personal | slug model (mis. halo_nona)
             "wake_sens" to 3,                    // kepekaan panggilan 1 (ketat) – 5 (peka)

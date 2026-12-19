@@ -30,50 +30,126 @@ class AppShortcuts(private val context: Context) {
         "JON", "MIC", "NAM", "HAB", "ZEP", "HAG", "ZEC", "MAL", "MAT", "MRK", "LUK", "JHN", "ACT", "ROM", "1CO", "2CO", "GAL",
         "EPH", "PHP", "COL", "1TH", "2TH", "1TI", "2TI", "TIT", "PHM", "HEB", "JAS", "1PE", "2PE", "1JN", "2JN", "3JN", "JUD", "REV")
 
-    /** Aplikasi Alkitab yang terpasang: (label, package). */
-    private fun bibleApps(): List<Pair<String, String>> {
+    private fun launcherApps(): List<Pair<String, String>> {
         val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return pm.queryIntentActivities(main, 0).map { it.loadLabel(pm).toString() to it.activityInfo.packageName }
-            .filter { (l, p) ->
-                val s = (l + " " + p).lowercase()
-                listOf("alkitab", "bible", "imb", "youversion", "sabda").any { it in s } && p != context.packageName
-            }.distinctBy { it.second }
+            .filter { it.second != context.packageName }.distinctBy { it.second }.sortedBy { it.first.lowercase() }
     }
 
     /**
-     * Buka [kitab] [pasal]:[ayat] langsung di aplikasi Alkitab. [aplikasi] opsional (nama aplikasi yang diminta).
-     * Mengembalikan "OK: …" bila terbuka tepat di ayatnya, atau langkah lanjutan untuk agen bila perlu lewat layar.
+     * Aplikasi kitab yang dipakai:
+     *  1. pilihan pengguna sendiri di Pengaturan ([prefKey], bila masih terpasang)
+     *  2. KHUSUS pemilik aplikasi (Baginda Natan): aplikasi berlabel persis [ownerLabels] (Alkitab / Qur'an Kemenag / Ensi Hadits)
+     *  3. pengguna lain: aplikasi terpasang yang namanya cocok dengan [keywords]
      */
-    fun openVerse(kitab: String, pasal: Int, ayat: String, aplikasi: String): String {
+    private fun findApp(prefKey: String, ownerLabels: List<String>, keywords: List<String>): Pair<String, String>? {
+        val apps = launcherApps()
+        val prefs = com.natan.nexa.Prefs(context)
+        prefs.str(prefKey).takeIf { it.isNotBlank() && it != "auto" }?.let { pkg -> apps.firstOrNull { it.second == pkg }?.let { return it } }
+        if (com.natan.nexa.Premium.isOwner(prefs))
+            apps.firstOrNull { (l, _) -> ownerLabels.any { it.equals(l.trim(), true) } }?.let { return it }
+        return apps.firstOrNull { (l, p) -> keywords.any { k -> k in l.lowercase() || k in p.lowercase() } }
+    }
+
+    /** Daftar aplikasi kitab yang terpasang (untuk pilihan di Pengaturan). */
+    fun candidates(keywords: List<String>): List<Pair<String, String>> =
+        launcherApps().filter { (l, p) -> keywords.any { k -> k in l.lowercase() || k in p.lowercase() } }
+
+    companion object {
+        val BIBLE_KEYS = listOf("alkitab", "bible", "youversion", "sabda", "imb")
+        val QURAN_KEYS = listOf("quran", "qur'an", "qur’an", "kemenag", "mushaf")
+        val HADITH_KEYS = listOf("hadits", "hadith", "hadis")
+    }
+
+    private fun launch(pkg: String): Boolean {
+        val i = pm.getLaunchIntentForPackage(pkg) ?: return false
+        return start(i)
+    }
+
+    /**
+     * Cari teks ayat/hadits di LAYAR: baris yang diawali nomornya ("16 Karena…" / "16Karena…"), atau nomor
+     * yang berdiri sendiri lalu teks sesudahnya. Hanya dianggap benar bila [mustHave] juga tampil di layar.
+     */
+    private suspend fun readFromScreen(number: Int, mustHave: List<String>, waitMs: Long = 6000): String? {
+        val svc = NexaAccessibilityService.instance ?: return null
+        val end = System.currentTimeMillis() + waitMs
+        while (System.currentTimeMillis() < end) {
+            val texts = svc.screenTexts()
+            val all = texts.joinToString(" \n ").lowercase()
+            if (mustHave.all { it.lowercase() in all }) {
+                val re = Regex("^\\s*$number(?![0-9:])[\\s.:)]*(.{8,})", RegexOption.DOT_MATCHES_ALL)
+                for ((k, t) in texts.withIndex()) {
+                    re.find(t)?.let { return it.groupValues[1].trim() }
+                    if (t.trim() == "$number" && k + 1 < texts.size && texts[k + 1].length > 8) return texts[k + 1].trim()
+                }
+            }
+            delay(500)
+        }
+        return null
+    }
+
+    private fun screenNow(): String = NexaAccessibilityService.instance?.screenTexts()?.take(40)?.joinToString(" | ").orEmpty()
+
+    /**
+     * Buka [kitab] [pasal]:[ayat] di aplikasi "Alkitab", PASTIKAN ayatnya tampil di layar, lalu kembalikan teks ayat
+     * PERSIS dari layar untuk dibacakan.
+     */
+    suspend fun openVerse(kitab: String, pasal: Int, ayat: String, aplikasi: String): String {
         val (idx, name) = Scripture.bookIndex(kitab) ?: return "GAGAL: kitab \"$kitab\" tidak dikenal."
         val v1 = ayat.substringBefore('-').trim().toIntOrNull() ?: 0
         val v2 = ayat.substringAfter('-', "").trim().toIntOrNull() ?: v1
         val ref = "$name $pasal" + (if (v1 > 0) ":$v1" + (if (v2 > v1) "-$v2" else "") else "")
-        val apps = bibleApps()
-        if (apps.isEmpty()) return "GAGAL: tidak ada aplikasi Alkitab terpasang. Tawarkan membacakan $ref dengan alat alkitab."
-        val want = aplikasi.trim().lowercase()
-        val ordered = if (want.isBlank()) apps.sortedBy { (_, p) -> if (p.startsWith("yuku.alkitab")) 0 else if ("sirma" in p) 1 else 2 }
-            else apps.sortedBy { (l, p) -> if (want in l.lowercase() || want in p.lowercase()) 0 else 1 }
-        val (label, pkg) = ordered.first()
+        val want = aplikasi.trim()
+        val (label, pkg) = (if (want.isNotBlank()) launcherApps().firstOrNull { want.lowercase() in it.first.lowercase() } else null)
+            ?: findApp("app_alkitab", listOf("Alkitab"), BIBLE_KEYS)
+            ?: return "GAGAL: aplikasi Alkitab tidak ditemukan di HP. Tawarkan membacakan ayatnya dengan alat alkitab."
 
-        // Alkitab / Quick Bible (yuku): ari = kitab<<16 | pasal<<8 | ayat
-        if (pkg.startsWith("yuku.alkitab")) {
+        var opened = false
+        if (pkg.startsWith("yuku.alkitab")) {      // Alkitab (yuku): langsung ke ayatnya. ari = kitab<<16 | pasal<<8 | ayat
             val ari = (idx shl 16) or (pasal shl 8) or v1.coerceAtLeast(1)
-            val i = Intent("yuku.alkitab.action.VIEW").setPackage(pkg).putExtra("ari", ari)
-                .putExtra("selectVerse", v1 > 0).putExtra("selectVerseCount", (v2 - v1 + 1).coerceAtLeast(1))
-            if (start(i)) return "OK: $label terbuka tepat di $ref."
+            opened = start(Intent("yuku.alkitab.action.VIEW").setPackage(pkg).putExtra("ari", ari)
+                .putExtra("selectVerse", v1 > 0).putExtra("selectVerseCount", (v2 - v1 + 1).coerceAtLeast(1)))
         }
-        // YouVersion
-        if ("sirma.mobile.bible" in pkg) {
+        if (!opened && "sirma.mobile.bible" in pkg) {
             val r = USFM[idx] + ".$pasal" + (if (v1 > 0) ".$v1" + (if (v2 > v1) "-$v2" else "") else "")
-            if (start(Intent(Intent.ACTION_VIEW, Uri.parse("youversion://bible?reference=$r")).setPackage(pkg)))
-                return "OK: $label terbuka tepat di $ref."
+            opened = start(Intent(Intent.ACTION_VIEW, Uri.parse("youversion://bible?reference=$r")).setPackage(pkg))
         }
-        // Aplikasi lain: buka, lalu agen mencari lewat layar
-        val launch = pm.getLaunchIntentForPackage(pkg) ?: return "GAGAL: $label tidak bisa dibuka."
-        if (!start(launch)) return "GAGAL: $label tidak bisa dibuka."
-        return "LANJUT: $label sudah dibuka. Sekarang read_screen, cari kolom/ikon pencarian atau pilih kitab $name → pasal $pasal" +
-            (if (v1 > 0) " → ayat $v1" else "") + ", lalu read_screen lagi untuk MEMASTIKAN $ref yang tampil sebelum bilang selesai."
+        if (!opened && !launch(pkg)) return "GAGAL: $label tidak bisa dibuka."
+        delay(1500)
+        if (v1 > 0) readFromScreen(v1, listOf(name.substringAfter(' ').take(4), "$pasal"))?.let { text ->
+            return "OK: $label menampilkan $ref di layar. TEKS DI LAYAR (bacakan PERSIS ini, jangan dari ingatan): \"$text\""
+        }
+        return "LANJUT: $label sudah dibuka tapi $ref BELUM terlihat di layar. Langkah: read_screen → pilih/ketik kitab " +
+            "$name → pasal $pasal → ayat $v1 (atau kolom cari: \"$name $pasal:${v1.coerceAtLeast(1)}\") → read_screen lagi. " +
+            "Bacakan teks ayat HANYA setelah ayat itu benar-benar tampil di layar, diambil dari layar. Layar sekarang: ${screenNow()}"
+    }
+
+    /** Buka aplikasi Al-Qur'an Kemenag → menu "Quran per ayat"; agen mencari surah & ayat lalu membaca dari layar. */
+    suspend fun openQuran(surah: String, ayat: Int): String {
+        val (label, pkg) = findApp("app_quran", listOf("Qur'an Kemenag", "Quran Kemenag", "Al-Qur'an Kemenag"), QURAN_KEYS)
+            ?: return "GAGAL: aplikasi Al-Qur'an tidak ditemukan di HP. Tawarkan membacakan ayatnya dengan alat quran."
+        if (!launch(pkg)) return "GAGAL: $label tidak bisa dibuka."
+        delay(1800)
+        val svc = NexaAccessibilityService.instance
+        val menu = svc?.clickLabel(listOf("quran per ayat", "qur'an per ayat", "quran perayat", "per ayat"), exact = false, timeoutMs = 3000) == true
+        delay(1000)
+        if (menu) readFromScreen(ayat, listOf(surah.take(5)), 1500)?.let { text ->
+            return "OK: $label menampilkan QS $surah ayat $ayat. TEKS DI LAYAR (bacakan PERSIS ini): \"$text\""
+        }
+        return "LANJUT: $label dibuka" + (if (menu) " dan menu Quran Per Ayat sudah diketuk" else " (menu \"Quran Per Ayat\" belum ketemu — cari & ketuk dulu)") +
+            ". Langkah: read_screen → pilih surah $surah (pakai kolom cari bila ada) → pilih ayat $ayat → read_screen lagi untuk " +
+            "MEMASTIKAN QS $surah:$ayat tampil → bacakan teks Arab/terjemahan PERSIS dari layar. Layar sekarang: ${screenNow()}"
+    }
+
+    /** Buka aplikasi Ensiklopedia Hadits; agen mencari kitab & nomor hadits lalu membaca dari layar. */
+    suspend fun openHadith(kitab: String, nomor: Int): String {
+        val (label, pkg) = findApp("app_hadits", listOf("Ensi Hadits", "Ensiklopedia Hadits", "Ensiklopedi Hadits"), HADITH_KEYS)
+            ?: return "GAGAL: aplikasi hadits tidak ditemukan di HP. Tawarkan membacakan haditsnya dengan alat hadits."
+        if (!launch(pkg)) return "GAGAL: $label tidak bisa dibuka."
+        delay(1800)
+        return "LANJUT: $label dibuka. Langkah: read_screen → pilih kitab $kitab (atau kolom cari) → nomor hadits $nomor → " +
+            "read_screen lagi untuk MEMASTIKAN hadits itu tampil → bacakan PERSIS dari layar, sebut \"HR. $kitab no. $nomor\". " +
+            "Layar sekarang: ${screenNow()}"
     }
 
     // ------------------------------------------------------------------ MUSIK ACAK

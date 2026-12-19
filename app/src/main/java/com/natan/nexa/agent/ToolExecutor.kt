@@ -47,7 +47,7 @@ class ToolExecutor(context: Context, private val log: (String) -> Unit) {
     private val screenChanging = setOf(
         "open_app", "click", "type_text", "scroll", "press_key", "open_url",
         "dial", "send_whatsapp", "open_settings", "wait", "read_screen", "navigate", "share_text",
-        "buka_ayat_di_aplikasi", "putar_musik_acak",
+        "buka_ayat_di_aplikasi", "putar_musik_acak", "buka_quran_di_aplikasi", "buka_hadits_di_aplikasi",
     )
 
     val assistantName: String get() = prefs.assistantName
@@ -92,6 +92,8 @@ class ToolExecutor(context: Context, private val log: (String) -> Unit) {
             // --- sistem ---
             "open_app" -> system.openApp(a.getString("name"))
             "buka_ayat_di_aplikasi" -> shortcuts.openVerse(a.optString("kitab"), a.optInt("pasal", 1), a.optString("ayat"), a.optString("aplikasi"))
+            "buka_quran_di_aplikasi" -> shortcuts.openQuran(a.optString("surah"), a.optInt("ayat", 1))
+            "buka_hadits_di_aplikasi" -> shortcuts.openHadith(a.optString("kitab"), a.optInt("nomor", 1))
             "putar_musik_acak" -> {
                 if (!shortcuts.hasAudioPermission()) app.startActivity(android.content.Intent(app, com.natan.nexa.MainActivity::class.java)
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("ask_perm", "audio"))

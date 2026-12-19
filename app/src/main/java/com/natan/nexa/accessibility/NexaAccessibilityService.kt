@@ -313,6 +313,21 @@ class NexaAccessibilityService : AccessibilityService() {
         return false
     }
 
+    /** Semua teks yang terlihat di layar, berurutan dari atas ke bawah. */
+    fun screenTexts(): List<String> {
+        val out = mutableListOf<String>()
+        fun walk(n: AccessibilityNodeInfo?) {
+            if (n == null) return
+            if (n.isVisibleToUser) {
+                val t = (n.text ?: n.contentDescription ?: "").toString().trim()
+                if (t.isNotEmpty()) out += t
+            }
+            for (i in 0 until n.childCount) walk(n.getChild(i))
+        }
+        walk(rootInActiveWindow)
+        return out
+    }
+
     fun hasLabel(label: String, exact: Boolean): Boolean = findNode(rootInActiveWindow) { n ->
         val t = (n.text ?: "").toString().trim().lowercase(); val d = (n.contentDescription ?: "").toString().trim().lowercase()
         if (exact) t == label.lowercase() || d == label.lowercase() else label.lowercase() in labelLc(n)

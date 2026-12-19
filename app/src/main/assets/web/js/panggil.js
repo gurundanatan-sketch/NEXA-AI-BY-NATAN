@@ -55,4 +55,19 @@
     if (prev) prev(ev);
   };
   window.NEXA_WAKE = render;
+
+  // Pilihan aplikasi Alkitab / Al-Qur'an / hadits (dari aplikasi yang terpasang di HP pengguna)
+  function fillApps() {
+    let a = {};
+    try { a = JSON.parse(A.scriptureApps ? A.scriptureApps() : '{}'); } catch (e) {}
+    $$('[data-apps]').forEach((sel) => {
+      const list = a[sel.dataset.apps] || [];
+      sel.innerHTML = '<option value="auto">Otomatis (sesuai aplikasi di HP)</option>' +
+        list.map((x) => `<option value="${esc(x.pkg)}">${esc(x.label)}</option>`).join('');
+      const v = S()[sel.dataset.pref] || 'auto';
+      sel.value = [...sel.options].some((o) => o.value === v) ? v : 'auto';
+    });
+  }
+  fillApps();
+  window.NEXA_SCRIPT_APPS = fillApps;
 })();

@@ -202,6 +202,13 @@ class WakeWordService : Service() {
         setBeepMuted(false)
         val suffix = if (command.isNotBlank()) ": \"$command\"" else ""
         AgentRunner.log("👋 Dipanggil$suffix")
+        // Tanda langsung (tanpa menunggu internet): bunyi "ting" singkat begitu panggilan terdengar
+        try {
+            android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 70).apply {
+                startTone(android.media.ToneGenerator.TONE_PROP_ACK, 140)
+                main.postDelayed({ release() }, 400)
+            }
+        } catch (_: Exception) {}
         // Dari luar aplikasi: Android membatasi mikrofon untuk layanan yang dimulai di latar belakang.
         // Dengan izin "Tampil di atas aplikasi lain", Nona membuka dirinya sebentar lalu kembali ke latar.
         val overlayOk = android.os.Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(this)
