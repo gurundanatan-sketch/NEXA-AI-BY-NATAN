@@ -302,7 +302,15 @@ class WakeWordService : Service() {
         engineOn = true
         MicPolicy.watchSpeech(this)
         // Hanya suaramu: kalau ada rekaman pribadi "Halo Nona", panggilan juga harus mirip rekaman suaramu
+        // Rekaman lama yang belum pernah diolah → olah otomatis sekali (tidak perlu rekam ulang)
+        if (model != null && prefs.bool("wake_voice_only") && PersonalWake.matcher(this) == null && PersonalWake.samples(this).size >= 4) {
+            val phrase = PersonalWake.info(this).optString("phrase").ifBlank { "halo ${prefs.assistantName.lowercase()}" }
+            val r = try { PersonalWake.build(this, phrase) } catch (e: Exception) { "gagal: ${e.message?.take(60)}" }
+            AgentRunner.log("🎤 Rekaman suaramu dipakai untuk \"Hanya suaraku\": $r")
+        }
         val voiceGate = if (model != null && prefs.bool("wake_voice_only")) PersonalWake.matcher(this) else null
+        if (prefs.bool("wake_voice_only") && model != null) AgentRunner.log(if (voiceGate != null)
+            "🎤 \"Hanya suaraku\" aktif — memakai rekaman suaramu." else "🎤 \"Hanya suaraku\" belum aktif: belum ada rekaman suaramu di HP ini (rekam minimal 4×).")
         val voiceThr = voiceGate?.let { WakeChoice.distThr(it, sens) * 1.2f }
         MicPolicy.watchCamera(this)
         MicPolicy.onChange = { policyDirty = true }      // kamera dibuka/ditutup → mic langsung pindah
