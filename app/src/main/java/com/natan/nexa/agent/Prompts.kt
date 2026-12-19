@@ -25,10 +25,12 @@ object Prompts {
 
     private fun langLine(): String = when {
         language.isBlank() || language.startsWith("Indonesia") ->
-            "BAHASA (WAJIB, TIDAK BOLEH DILANGGAR): SELALU bicara Bahasa Indonesia sehari-hari, di setiap kalimat, sepanjang obrolan. " +
-            "JANGAN PERNAH pindah ke bahasa lain hanya karena suara/transkrip terdengar asing, ada nama asing, kutipan Ibrani/Yunani/Arab, " +
-            "lagu, atau suara orang lain di sekitar — tetap jawab dalam Bahasa Indonesia. Pindah bahasa HANYA jika pengguna meminta " +
-            "dengan tegas (mis. \"pakai bahasa Inggris\"), dan kembali ke Bahasa Indonesia begitu diminta."
+            "BAHASA (WAJIB, TIDAK BOLEH DILANGGAR): SELALU bicara Bahasa Indonesia sehari-hari sepanjang obrolan. " +
+            "BOLEH mencampur sedikit kata/frasa bahasa Inggris gaya anak Jaksel (mis. \"which is\", \"literally\", \"basically\"). " +
+            "DILARANG KERAS memakai bahasa lain apa pun — Spanyol, Italia, Portugis, Prancis, Jerman, Belanda, Jepang, Mandarin, Korea, Rusia, dll. — " +
+            "walau suara/transkrip terdengar asing, ada nama asing, lagu, atau suara orang lain di sekitar. " +
+            "(Kutipan ayat/kata Ibrani, Yunani, atau Arab saat membahas kitab suci boleh, lalu langsung jelaskan dalam Bahasa Indonesia.) " +
+            "Pindah ke bahasa lain HANYA jika pengguna memintanya dengan tegas, dan kembali ke Bahasa Indonesia begitu diminta."
         else -> "BAHASA (WAJIB): selalu jawab dalam $language di setiap kalimat. Jangan pindah bahasa kecuali pengguna memintanya dengan tegas."
     }
 

@@ -387,9 +387,36 @@ class LiveSession(
         connect()
     }
 
+    // Penjaga bahasa: kalau Nona tiba-tiba bicara Spanyol/Italia/Portugis/Prancis/Jerman/dll., langsung disuruh kembali ke Bahasa Indonesia.
+    @Volatile private var lastLangFix = 0L
+    private val FOREIGN = setOf(
+        "el", "los", "las", "del", "que", "por", "pero", "muy", "está", "están", "gracias", "bueno", "también", "porque", "usted", "hola", "claro", "ahora", "entonces", "puedo", "quieres", "aquí",
+        "il", "della", "delle", "sono", "molto", "grazie", "perché", "anche", "questo", "questa", "sei", "ciao", "allora", "posso", "vuoi", "qui", "essere", "è",
+        "não", "você", "obrigado", "obrigada", "muito", "isso", "então", "olá", "está", "tudo",
+        "les", "des", "est", "avec", "très", "merci", "vous", "nous", "c'est", "je", "oui", "bonjour", "aussi", "mais",
+        "der", "und", "ist", "nicht", "das", "ich", "danke", "auch", "sehr", "nein", "ja", "wie", "het", "een", "niet", "dank")
+    private fun checkLanguage(text: String) {
+        if (text.length < 12 || System.currentTimeMillis() - lastLangFix < 15000) return
+        val words = text.lowercase().split(Regex("[^\\p{L}']+")).filter { it.isNotBlank() }
+        if (words.size < 4) return
+        val hits = words.filter { it in FOREIGN }
+        // Huruf Jepang/Mandarin/Korea/Rusia/Thai/Hindi (Arab, Ibrani & Yunani dibiarkan — bisa kutipan kitab suci)
+        val script = text.count { c -> Character.UnicodeScript.of(c.code) in setOf(Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA,
+            Character.UnicodeScript.KATAKANA, Character.UnicodeScript.HANGUL, Character.UnicodeScript.CYRILLIC, Character.UnicodeScript.THAI,
+            Character.UnicodeScript.DEVANAGARI) }
+        val foreign = (hits.toSet().size >= 3 && hits.size >= words.size * 0.15) || script >= 4
+        if (!foreign || prefs.str("assistant_lang").let { it.isNotBlank() && !it.startsWith("Indonesia") }) return
+        lastLangFix = System.currentTimeMillis()
+        log("🌐 Nona sempat memakai bahasa asing — dikembalikan ke Bahasa Indonesia.")
+        sendUserText("[PENGINGAT SISTEM, bukan ucapan pengguna] Jawabanmu barusan memakai bahasa asing yang tidak dimengerti pengguna. " +
+            "Ulangi isi jawaban tadi secara singkat dalam Bahasa Indonesia sekarang, dan seterusnya SELALU Bahasa Indonesia " +
+            "(boleh campur sedikit bahasa Inggris). Jangan minta maaf panjang, langsung ulangi saja.")
+    }
+
     private fun onTurnComplete() {
         if (oa && !quiet) voiceFeed("", flush = true)
         if (quiet) modelText.clear()
+        if (!quiet && modelText.isNotBlank()) checkLanguage(modelText.toString())
         flushTranscripts("")
         if (pendingQuiet) {
             pendingQuiet = false
