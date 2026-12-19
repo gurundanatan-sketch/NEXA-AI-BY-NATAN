@@ -87,7 +87,7 @@ class LiveVoiceService : Service() {
         val p = Prefs(this)
         val sleepWake = p.bool("sleep_wake")
         p.put("sleep_wake", false)
-        if (p.bool("wake_enabled") || sleepWake) WakeWordService.start(this)
+        if (p.bool("wake_enabled")) WakeWordService.start(this)   // tanpa "Panggil dengan suara": benar-benar diam sampai dibuka lagi
         super.onDestroy()
     }
 }

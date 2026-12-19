@@ -34,7 +34,7 @@ object LiveCompanion {
         refreshOverlay(ctx)
         if (p.bool("director_on")) Director.start(ctx)
         // Supaya bisa dipanggil selama live, pastikan pendengar "Nona" menyala bila Live sedang tidak aktif
-        if (p.bool("tt_guest_quiet") && !LiveVoiceService.isActive && !WakeWordService.isRunning) WakeWordService.start(ctx)
+        if (p.bool("tt_guest_quiet") && p.bool("wake_enabled") && !LiveVoiceService.isActive && !WakeWordService.isRunning) WakeWordService.start(ctx)
     }
 
     fun onDisconnected(ctx: Context) {
@@ -89,7 +89,7 @@ object LiveCompanion {
             session.quietNow("🤫 $who — Nona diam dulu (tanpa kuota). Panggil \"${p.assistantName}\" kalau butuh.")
         } else {
             AgentRunner.log("🤫 $who — Nona siaga diam. Panggil \"${p.assistantName}\" kalau butuh.")
-            if (!WakeWordService.isRunning) WakeWordService.start(ctx)
+            if (p.bool("wake_enabled") && !WakeWordService.isRunning) WakeWordService.start(ctx)
         }
     }
 

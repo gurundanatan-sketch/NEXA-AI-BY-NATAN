@@ -158,10 +158,11 @@ class AppShortcuts(private val context: Context) {
         // Pastikan pasal yang BENAR tampil (bukan pasal lama yang kebetulan masih terbuka)
         if (v1 > 0 && waitChapter(name, pasal, if (opened) 4000 else 2500)) {
             (readFromScreen(v1, emptyList(), 1500) ?: scrollAndRead(v1))?.let { text ->
-                return "OK: $label menampilkan $ref di layar. TEKS DI LAYAR (bacakan PERSIS ini, jangan dari ingatan): \"$text\""
+                return "OK: $label menampilkan $ref di layar (versi yang sedang dipakai aplikasi — JANGAN diganti). TEKS DI LAYAR (bacakan PERSIS ini, jangan dari ingatan, jangan pakai alat alkitab): \"$text\""
             }
         }
-        return "LANJUT: $label terbuka tapi $ref BELUM tampil (layar masih menunjukkan pasal/ayat lain). JANGAN membacakan apa pun " +
+        return "LANJUT: $label terbuka tapi $ref BELUM tampil (layar masih menunjukkan pasal/ayat lain). JANGAN mengganti versi/terjemahan " +
+            "Alkitab di aplikasi (biarkan versi yang sedang tampil, mis. IMB). JANGAN membacakan apa pun " +
             "dulu dan JANGAN membaca dari ingatan. Langkah: read_screen → ketuk judul kitab/pasal di bagian atas (atau tombol " +
             "cari/\"ke ayat\") → pilih kitab $name → pasal $pasal → ayat $v1 → read_screen lagi sampai judul \"$name $pasal\" " +
             "dan ayat $v1 terlihat → baru bacakan teks ayat PERSIS dari layar. Layar sekarang: ${screenNow()}"

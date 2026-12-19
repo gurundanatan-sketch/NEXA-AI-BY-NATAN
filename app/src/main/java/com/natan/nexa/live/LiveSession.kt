@@ -521,7 +521,8 @@ class LiveSession(
     /** Tutup sambungan Gemini (kuota berhenti) & serahkan mikrofon ke pendengar panggilan di HP. */
     private fun sleep(message: String) {
         if (!running.get()) return
-        log(message)
+        log(if (prefs.bool("wake_enabled")) message
+            else message.replace(Regex("[Pp]anggil \"[^\"]*\""), "Buka aplikasi & ketuk orb"))
         prefs.put("sleep_wake", true)   // LiveVoiceService menyalakan pendengar "Nona" setelah Live berhenti
         LiveVoiceService.stopReason = "mode diam / tidur"
         stopFromCallback()

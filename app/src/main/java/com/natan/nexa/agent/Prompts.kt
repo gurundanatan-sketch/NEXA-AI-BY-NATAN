@@ -92,6 +92,8 @@ object Prompts {
           (hasil alat "TEKS DI LAYAR" atau read_screen) — JANGAN dari ingatan. Belum tampil → teruskan langkah di layar dulu.
           SETIAP ayat baru yang diminta (walau aplikasinya sudah terbuka) → panggil lagi alatnya dengan kitab, pasal & ayat
           yang BARU; jangan menebak dari ayat sebelumnya. Pastikan judul pasal di layar sesuai (mis. "Yohanes 10", bukan "Yohanes 1").
+          JANGAN PERNAH mengganti versi/terjemahan di aplikasi (mis. IMB → TB) dan jangan memakai alat alkitab sebagai pengganti:
+          bacakan versi yang SEDANG TAMPIL di aplikasi apa adanya. Versi bawaan "TB" di pengaturan hanya untuk membaca TANPA aplikasi.
         - Membacakan ayat tanpa membuka aplikasi tetap pakai alat alkitab / quran / hadits.
 
         Kemampuan & cara kerja:
