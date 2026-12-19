@@ -95,6 +95,21 @@ class AppShortcuts(private val context: Context) {
     private fun stillOpen(kind: String, pkg: String): Boolean =
         last?.let { it.kind == kind && it.pkg == pkg } == true && NexaAccessibilityService.frontPackage == pkg
 
+    /** Judul pasal yang BENAR tampil di layar, mis. "Yohanes 10" / "Yoh 10" (bukan sekadar angka 10 di mana saja). */
+    private fun chapterVisible(name: String, pasal: Int): Boolean {
+        val svc = NexaAccessibilityService.instance ?: return false
+        val num = Regex("^(\\d)\\s*(.+)$").find(name)
+        val stem = if (num != null) num.groupValues[1] + "\\s*" + Regex.escape(num.groupValues[2].take(3)) else Regex.escape(name.take(3))
+        val re = Regex("(?i)(^|[^\\p{L}0-9])$stem\\p{L}*\\.?\\s*$pasal(?![0-9])")
+        return svc.screenTexts().any { re.containsMatchIn(it) }
+    }
+
+    private suspend fun waitChapter(name: String, pasal: Int, ms: Long): Boolean {
+        val end = System.currentTimeMillis() + ms
+        while (System.currentTimeMillis() < end) { if (chapterVisible(name, pasal)) return true; delay(400) }
+        return false
+    }
+
     private suspend fun scrollAndRead(n: Int): String? {
         val svc = NexaAccessibilityService.instance ?: return null
         if (!svc.scrollToNumber(n)) return null
@@ -120,16 +135,11 @@ class AppShortcuts(private val context: Context) {
 
         val group = "$idx:$pasal"
         if (v1 > 0 && stillOpen("alkitab", pkg)) {
-            if (last?.group == group) {
-                // Masih di kitab & pasal yang sama → cukup gulir ke ayatnya
+            if (last?.group == group && chapterVisible(name, pasal)) {
+                // Masih di kitab & pasal yang sama (judul pasal terlihat) → cukup gulir ke ayatnya
                 scrollAndRead(v1)?.let { text ->
                     return "OK: $label — digulir ke $ref (pasal yang sama). TEKS DI LAYAR (bacakan PERSIS ini): \"$text\""
                 }
-            } else if (!pkg.startsWith("yuku.alkitab") && "sirma.mobile.bible" !in pkg) {
-                last = Last("alkitab", pkg, group)
-                return "LANJUT: $label sudah terbuka (JANGAN buka ulang dari awal). Langsung pindah ke $name pasal $pasal lewat " +
-                    "judul kitab/pasal di bagian atas atau kolom cari → gulir ke ayat $v1 → read_screen untuk memastikan tampil → " +
-                    "bacakan PERSIS dari layar. Layar sekarang: ${screenNow()}"
             }
         }
         var opened = false
@@ -144,13 +154,17 @@ class AppShortcuts(private val context: Context) {
         }
         if (!opened && !launch(pkg)) return "GAGAL: $label tidak bisa dibuka."
         last = Last("alkitab", pkg, group)
-        delay(if (opened) 900 else 1500)
-        if (v1 > 0) (readFromScreen(v1, listOf(name.substringAfter(' ').take(4), "$pasal"), 4000) ?: scrollAndRead(v1))?.let { text ->
-            return "OK: $label menampilkan $ref di layar. TEKS DI LAYAR (bacakan PERSIS ini, jangan dari ingatan): \"$text\""
+        com.natan.nexa.agent.AgentRunner.log("📖 $label ($pkg): ${if (opened) "langsung ke $ref lewat tautan aplikasi" else "dibuka biasa — pasal dicari di layar"}")
+        // Pastikan pasal yang BENAR tampil (bukan pasal lama yang kebetulan masih terbuka)
+        if (v1 > 0 && waitChapter(name, pasal, if (opened) 4000 else 2500)) {
+            (readFromScreen(v1, emptyList(), 1500) ?: scrollAndRead(v1))?.let { text ->
+                return "OK: $label menampilkan $ref di layar. TEKS DI LAYAR (bacakan PERSIS ini, jangan dari ingatan): \"$text\""
+            }
         }
-        return "LANJUT: $label sudah dibuka tapi $ref BELUM terlihat di layar. Langkah: read_screen → pilih/ketik kitab " +
-            "$name → pasal $pasal → ayat $v1 (atau kolom cari: \"$name $pasal:${v1.coerceAtLeast(1)}\") → read_screen lagi. " +
-            "Bacakan teks ayat HANYA setelah ayat itu benar-benar tampil di layar, diambil dari layar. Layar sekarang: ${screenNow()}"
+        return "LANJUT: $label terbuka tapi $ref BELUM tampil (layar masih menunjukkan pasal/ayat lain). JANGAN membacakan apa pun " +
+            "dulu dan JANGAN membaca dari ingatan. Langkah: read_screen → ketuk judul kitab/pasal di bagian atas (atau tombol " +
+            "cari/\"ke ayat\") → pilih kitab $name → pasal $pasal → ayat $v1 → read_screen lagi sampai judul \"$name $pasal\" " +
+            "dan ayat $v1 terlihat → baru bacakan teks ayat PERSIS dari layar. Layar sekarang: ${screenNow()}"
     }
 
     /** Buka aplikasi Al-Qur'an Kemenag → menu "Quran per ayat"; agen mencari surah & ayat lalu membaca dari layar. */
@@ -218,7 +232,7 @@ class AppShortcuts(private val context: Context) {
         val col = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
         val f = folder.trim('/').ifBlank { "Download" }
         val (sel, args) = if (Build.VERSION.SDK_INT >= 29)
-            "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?" to arrayOf("$f/%")
+            "${MediaStore.MediaColumns.RELATIVE_PATH} = ?" to arrayOf("$f/")
         else @Suppress("DEPRECATION") "${MediaStore.MediaColumns.DATA} LIKE ?" to arrayOf("%/$f/%")
         context.contentResolver.query(col, arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME), sel, args, null)?.use { c ->
             while (c.moveToNext()) out += c.getString(1) to ContentUris.withAppendedId(col, c.getLong(0))
@@ -249,8 +263,11 @@ class AppShortcuts(private val context: Context) {
         if (svc.hasLabel("kategori", true)) return null
         if (!svc.clickLabel(listOf(f), exact = true, timeoutMs = 3000)) return null       // tab "download"
         delay(1000)
-        if (!svc.scrollFindClick(title.substringBeforeLast('.').lowercase().take(40))) return null
-        return "ok"
+        // Tunggu daftar lagu muncul, cari lagu acaknya; kalau tidak ketemu, ketuk lagu mana saja di daftar (Acak tetap dinyalakan)
+        val audio = Regex("\\.(mp3|m4a|aac|ogg|opus|wav|flac|amr)\\b")
+        repeat(8) { if (svc.screenTexts().any { audio.containsMatchIn(it.lowercase()) }) return@repeat; delay(400) }
+        if (svc.scrollFindClick(title.substringBeforeLast('.').lowercase().take(40), 25)) return "ok"
+        return svc.clickMatching(audio)?.let { "ok" }
     }
 
     /** Putar lagu acak dari folder Download di aplikasi Files, lalu nyalakan tombol Acak. */

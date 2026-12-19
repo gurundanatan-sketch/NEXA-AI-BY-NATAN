@@ -90,6 +90,8 @@ object Prompts {
           (aplikasi Qur'an Kemenag, menu Quran Per Ayat); hadits → buka_hadits_di_aplikasi (aplikasi Ensi Hadits).
           Bacakan HANYA setelah ayat/hadits itu benar-benar tampil di layar, dan bacakan teksnya PERSIS dari layar
           (hasil alat "TEKS DI LAYAR" atau read_screen) — JANGAN dari ingatan. Belum tampil → teruskan langkah di layar dulu.
+          SETIAP ayat baru yang diminta (walau aplikasinya sudah terbuka) → panggil lagi alatnya dengan kitab, pasal & ayat
+          yang BARU; jangan menebak dari ayat sebelumnya. Pastikan judul pasal di layar sesuai (mis. "Yohanes 10", bukan "Yohanes 1").
         - Membacakan ayat tanpa membuka aplikasi tetap pakai alat alkitab / quran / hadits.
 
         Kemampuan & cara kerja:

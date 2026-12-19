@@ -368,6 +368,13 @@ class NexaAccessibilityService : AccessibilityService() {
         if (exact) t == label.lowercase() || d == label.lowercase() else label.lowercase() in labelLc(n)
     } != null
 
+    /** Klik elemen pertama yang teks/deskripsinya cocok dengan [re] (mis. berkas lagu ".mp3"). */
+    suspend fun clickMatching(re: Regex): String? {
+        val n = findNode(rootInActiveWindow) { re.containsMatchIn(labelLc(it)) } ?: return null
+        val name = (n.text ?: n.contentDescription ?: "").toString()
+        return if (clickNode(n)) name else null
+    }
+
     /** Cari elemen yang memuat [label] sambil menggulir daftar ke bawah, lalu klik. */
     suspend fun scrollFindClick(label: String, maxScroll: Int = 12): Boolean {
         val l = label.lowercase()
