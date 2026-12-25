@@ -374,7 +374,8 @@ class WakeWordService : Service() {
                     val hit0 = if (model != null) {
                         val w = engine.window() ?: continue
                         val s = model.score(w); if (s > best) best = s
-                        s >= modelThr!!
+                        // Di tengah suara TalkBack skor turun → dilonggarkan (tetap dicek kemiripan dengan suaramu)
+                        s >= (if (tbNoisy) modelThr!! * 0.8f else modelThr!!)
                     } else {
                         val d = matcher!!.distance(engine.embeddings); if (d < best) best = d
                         d <= distThr!!
@@ -382,7 +383,7 @@ class WakeWordService : Service() {
                     var hit = hit0
                     if (hit && voiceGate != null) {
                         val d = voiceGate.distance(engine.embeddings)
-                        if (d > (if (tbNoisy) voiceThr!! / 1.2f else voiceThr!!)) {
+                        if (d > voiceThr!!) {
                             hit = false; engine.reset()
                             if (prefs.bool("diag_log")) AgentRunner.log("🩺 👂 Terdengar mirip \"$label\" tapi bukan suaramu (jarak ${"%.2f".format(d)} > ${"%.2f".format(voiceThr)}) — diabaikan.")
                         }

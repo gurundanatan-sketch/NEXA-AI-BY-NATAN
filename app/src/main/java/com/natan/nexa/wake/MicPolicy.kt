@@ -106,7 +106,8 @@ object MicPolicy {
         val types = setOf(android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES, android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET,
             android.media.AudioDeviceInfo.TYPE_USB_HEADSET, android.media.AudioDeviceInfo.TYPE_USB_DEVICE,
             android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
-            26 /* BLE headset */, 23 /* alat bantu dengar */)
+            26 /* BLE headset */, 23 /* alat bantu dengar */, android.media.AudioDeviceInfo.TYPE_LINE_ANALOG,
+            android.media.AudioDeviceInfo.TYPE_USB_ACCESSORY)
         (ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager)
             .getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in types }
     } catch (_: Exception) { false }
@@ -123,7 +124,7 @@ object MicPolicy {
         fun pass(rms: Double, now: Long): Boolean {
             frames++
             if (floor < 0) floor = rms
-            val loud = frames > 3 && rms > maxOf(floor * 2.5, 900.0)
+            val loud = frames > 2 && rms > maxOf(floor * 1.8, 400.0)
             if (loud) openUntil = now + 900
             else floor = if (rms < floor) floor * 0.7 + rms * 0.3 else floor * 0.97 + rms * 0.03
             return now < openUntil

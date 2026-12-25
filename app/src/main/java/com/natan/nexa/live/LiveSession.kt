@@ -183,7 +183,13 @@ class LiveSession(
         // Live TikTok + soundcard USB: Nona pakai mic HP & suara biasa (tanpa mode panggilan), soundcard untuk TikTok
         tiktokShare = com.natan.nexa.wake.MicPolicy.shareWithTikTok(context)
         if (tiktokShare) log("🎙️ Live TikTok — Nona mendengar lewat mic HP, soundcard tetap untuk siaran TikTok.")
-        else setupAudioRoute(true)
+        else {
+            talkbackRoute = (context.getSystemService(Context.ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager)
+                .isTouchExplorationEnabled
+            if (talkbackRoute) log("♿ TalkBack aktif — Nona memakai jalur suara biasa. Headset terdeteksi: " +
+                if (com.natan.nexa.wake.MicPolicy.headsetConnected(context)) "ya" else "tidak (lewat speaker, pakai headset agar lebih jelas)")
+            else setupAudioRoute(true)
+        }
         startPlayer()
         authMode = goodMode
         connect()
@@ -201,7 +207,7 @@ class LiveSession(
         playQueue.clear()
         track?.run { try { stop() } catch (_: Exception) {}; release() }
         track = null
-        if (!tiktokShare) setupAudioRoute(false)
+        if (!tiktokShare && !talkbackRoute) setupAudioRoute(false)
         scope.cancel()
         val why = LiveVoiceService.stopReason.ifBlank { "dihentikan Android / alasan tidak tercatat" }
         LiveVoiceService.stopReason = ""
@@ -363,6 +369,8 @@ class LiveSession(
     // mode diam. Bila 8 detik setelah dipanggil / pengguna bicara tidak ada jawaban → mulai sesi baru.
     @Volatile private var netTries = 0
     @Volatile private var tiktokShare = false
+    // TalkBack menyala → JANGAN pakai mode "panggilan telepon" (mode itu meredam/menghambat suara TalkBack)
+    @Volatile private var talkbackRoute = false
     @Volatile private var replyGot = false
     @Volatile private var askedAt = 0L
     @Volatile private var idleStarted = false
@@ -681,7 +689,7 @@ class LiveSession(
         val minBuf = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val chunkBytes = rate * 2 * CHUNK_MS / 1000
         val rec = AudioRecord(
-            if (tiktokShare) MediaRecorder.AudioSource.VOICE_RECOGNITION else MediaRecorder.AudioSource.VOICE_COMMUNICATION, rate,
+            if (tiktokShare || talkbackRoute) MediaRecorder.AudioSource.VOICE_RECOGNITION else MediaRecorder.AudioSource.VOICE_COMMUNICATION, rate,
             AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
             maxOf(minBuf, chunkBytes * 4)
         )
@@ -715,7 +723,8 @@ class LiveSession(
                 if (diagUntil > 0) diagLevel(buf, n)
                 // Mode tanpa barge-in: bisukan mic selama Nona bicara
                 val speaking = System.currentTimeMillis() - lastPlayMs < 400
-                if (!prefs.liveBargeIn && speaking) continue
+                // Jalur biasa + speaker HP: tanpa peredam gema, mic dijeda selama Nona bicara supaya tidak mendengar dirinya
+                if (speaking && (!prefs.liveBargeIn || (talkbackRoute && !headset))) continue
                 // Pakai headset: TalkBack tidak masuk mic → suaramu selalu diteruskan, walau TalkBack sedang bicara.
                 // Speaker HP: selama TalkBack bicara, hanya suaramu yang jelas lebih keras yang diteruskan.
                 val now = System.currentTimeMillis()
@@ -774,7 +783,7 @@ class LiveSession(
         val minBuf = AudioTrack.getMinBufferSize(OUT_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val t = AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder()
-                .setUsage(if (tiktokShare) AudioAttributes.USAGE_ASSISTANT else AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                .setUsage(if (tiktokShare || talkbackRoute) AudioAttributes.USAGE_ASSISTANT else AudioAttributes.USAGE_VOICE_COMMUNICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                 .build())
             .setAudioFormat(AudioFormat.Builder()
