@@ -30,6 +30,8 @@ class Prefs(context: Context) {
         // v10.1: Nona hanya aktif saat dipakai — tidur 20 detik setelah obrolan selesai (mic & suara kembali bebas untuk TalkBack/dikte)
         // v10.5: Nona hanya aktif saat dibuka dari aplikasi — pendengar panggilan di latar dimatikan (bisa dinyalakan lagi di Beranda)
         if (!sp.getBoolean("mig_wake_off", false)) sp.edit().putBoolean("wake_enabled", false).putBoolean("mig_wake_off", true).apply()
+        // v10.6: panggilan suara dari luar aplikasi dinyalakan lagi (diminta pemilik)
+        if (!sp.getBoolean("mig_wake_on", false)) sp.edit().putBoolean("wake_enabled", true).putBoolean("mig_wake_on", true).apply()
         if (!sp.getBoolean("mig_idle20", false)) sp.edit().putInt("live_idle_sec", 20).putBoolean("mig_idle20", true).apply()
         if (!sp.getBoolean("mig_bible_tb", false)) sp.edit().putString("bible_version", "tb").putBoolean("mig_bible_tb", true).apply()
     }

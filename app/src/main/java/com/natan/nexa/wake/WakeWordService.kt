@@ -100,6 +100,16 @@ class WakeWordService : Service() {
         if (engineOn) return
         // Pendengar mandiri di HP (model "Halo Nona" / rekaman pribadi): tanpa bip, tanpa internet
         if (startEngine()) return
+        // Saat TalkBack menyala, JANGAN jatuh ke pengenal Google (bunyi bip & mengganggu pembacaan layar)
+        val talkback = (getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager)
+            .isTouchExplorationEnabled
+        if (talkback && prefs.str("wake_mode") != "google") {
+            if (System.currentTimeMillis() - lastErrLog > 60_000) {
+                lastErrLog = System.currentTimeMillis()
+                AgentRunner.log("🩺 ⚠️ Pendengar mandiri belum bisa dimulai (mic dipakai aplikasi lain / model belum ada) — dicoba lagi.")
+            }
+            restart(10_000); return
+        }
         if (prefs.bool("diag_log") && diagStart == 0L) {
             AgentRunner.log("🩺 Pendengar \"${prefs.assistantName}\" menyala (pengenal suara " +
                 (if (Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) "Google di HP" else "Google") + ", ada bip).")
@@ -252,7 +262,8 @@ class WakeWordService : Service() {
             errorStreak = 0
             val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: emptyList()
             // Suara TalkBack yang tertangkap pengenal Google → abaikan
-            val cmd = if (MicPolicy.a11ySpeaking(this@WakeWordService, 2500)) null else match(list)
+            val cmd = if (!MicPolicy.headsetConnected(this@WakeWordService) && MicPolicy.a11ySpeaking(this@WakeWordService, 2500)) null
+                else match(list)
             if (cmd == null && prefs.bool("diag_log") && list.isNotEmpty()) {
                 val heard = list.first().take(60)
                 if (heard != lastHeard) { lastHeard = heard; AgentRunner.log("🩺 👂 Terdengar: \"$heard\" (bukan panggilan)") }
@@ -322,7 +333,9 @@ class WakeWordService : Service() {
             var recording = false
             var usingBuiltin = false
             var lastPolicy = 0L
-            var heardA11y = false
+            var headset = false
+            // Acuan suaramu: rekaman pribadi (dipakai untuk menolak suara TalkBack / orang lain)
+            val hasVoiceRef = voiceGate != null || model == null
             try {
                 while (engineOn && !stopped) {
                     // Berbagi mic dengan TikTok (soundcard USB hanya bisa satu aplikasi)
@@ -330,6 +343,7 @@ class WakeWordService : Service() {
                     if (now - lastPolicy > 1000 || policyDirty) {
                         policyDirty = false
                         lastPolicy = now
+                        headset = MicPolicy.headsetConnected(this)
                         val busy = MicPolicy.micWantedByOthers(this, if (recording) rec else null)
                         val release = busy || MicPolicy.releaseForTikTok(this)
                         if (release && recording) {
@@ -352,9 +366,9 @@ class WakeWordService : Service() {
                     var got = 0
                     while (got < buf.size && engineOn) { val r = rec.read(buf, got, buf.size - got); if (r <= 0) break; got += r }
                     if (got < buf.size) continue
-                    // TalkBack sedang bicara → abaikan (jangan bangun karena suara TalkBack), lalu bersihkan sisa suaranya
-                    if (MicPolicy.a11ySpeaking(this)) { heardA11y = true; continue }
-                    if (heardA11y) { heardA11y = false; engine.reset() }
+                    // Tetap mendengar walau TalkBack bicara: headset → TalkBack tak masuk mic; speaker → dicocokkan dengan suaramu
+                    val tbNoisy = !headset && MicPolicy.a11ySpeaking(this)
+                    if (tbNoisy && !hasVoiceRef) { engine.reset(); continue }
                     engine.feed(buf) ?: continue
                     val hit0 = if (model != null) {
                         val w = engine.window() ?: continue
@@ -367,12 +381,11 @@ class WakeWordService : Service() {
                     var hit = hit0
                     if (hit && voiceGate != null) {
                         val d = voiceGate.distance(engine.embeddings)
-                        if (d > voiceThr!!) {
+                        if (d > (if (tbNoisy) voiceThr!! / 1.2f else voiceThr!!)) {
                             hit = false; engine.reset()
                             if (prefs.bool("diag_log")) AgentRunner.log("🩺 👂 Terdengar mirip \"$label\" tapi bukan suaramu (jarak ${"%.2f".format(d)} > ${"%.2f".format(voiceThr)}) — diabaikan.")
                         }
                     }
-                    if (hit && MicPolicy.a11ySpeaking(this)) hit = false
                     if (hit) { woke = true; break }
                     // diagnosa: tiap 60 detik catat "hampir terpanggil" bila ada
                     if (System.currentTimeMillis() - bestAt > 60_000) {

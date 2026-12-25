@@ -159,7 +159,8 @@ object Tools {
         .apply {
             if (forLive) {
                 put(fn("end_conversation", "Matikan Live HANYA bila pengguna jelas menyuruh menutup/mematikan Live (mis. 'matiin live', 'tutup live')."))
-                put(fn("quiet_mode", "Mode diam: on=true saat pengguna menyuruh diam (sedang bicara dengan orang lain); " +
+                put(fn("quiet_mode", "Nonaktifkan / mode diam: on=true saat pengguna menyuruh diam, nonaktif, matikan dirimu (\"Nona nonaktif\"), " +
+                    "istirahat, tidur, atau 'sudah cukup' — mic dilepas, semua kembali normal, dan kamu bisa dipanggil lagi dengan suara; " +
                     "on=false saat pengguna bilang sudah boleh ngobrol lagi.",
                     JSONObject().put("on", bool("true = diam, false = bicara lagi")), listOf("on")))
             }

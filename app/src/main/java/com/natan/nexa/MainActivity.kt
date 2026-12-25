@@ -153,7 +153,11 @@ class MainActivity : AppCompatActivity() {
             return
         }
         when {
-            intent?.getBooleanExtra("start_wake", false) == true -> WakeWordService.start(this)
+            intent?.getBooleanExtra("start_wake", false) == true -> {
+                intent.removeExtra("start_wake")
+                WakeWordService.start(this)
+                if (intent.getBooleanExtra("back_after", false)) web.postDelayed({ moveTaskToBack(true) }, 1500)
+            }
             // Dipanggil sebagai aplikasi asisten (tahan tombol Home/Power, bila dipilih di pengaturan)
             intent?.action == Intent.ACTION_ASSIST || intent?.action == Intent.ACTION_VOICE_COMMAND ->
                 if (!LiveVoiceService.isActive) LiveVoiceService.start(this, greet = true)
@@ -169,6 +173,10 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         visible = true
         emitStatus()
+        // Pendengar "Halo Nona" selalu siap bila diaktifkan (mis. setelah HP restart / aplikasi diperbarui)
+        if (com.natan.nexa.Prefs(this).bool("wake_enabled") && !LiveVoiceService.isActive && !WakeWordService.isRunning &&
+            checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+            WakeWordService.start(this)
     }
 
     @Deprecated("Deprecated in Java")

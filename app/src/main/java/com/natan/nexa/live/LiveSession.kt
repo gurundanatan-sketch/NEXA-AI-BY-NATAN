@@ -701,6 +701,14 @@ class LiveSession(
 
         Thread {
             val buf = ByteArray(chunkBytes)
+            val gate = com.natan.nexa.wake.MicPolicy.TalkbackGate()
+            val preroll = ArrayDeque<ByteArray>()
+            var headset = false
+            var headsetAt = 0L
+            fun sendAudio(b: ByteArray, len: Int) {
+                send(JSONObject().put("realtimeInput", JSONObject().put("audio",
+                    JSONObject().put("data", Base64.encodeToString(b, 0, len, Base64.NO_WRAP)).put("mimeType", "audio/pcm;rate=$rate"))))
+            }
             while (running.get() && recorder === rec) {
                 val n = rec.read(buf, 0, buf.size)
                 if (n <= 0) continue
@@ -708,11 +716,19 @@ class LiveSession(
                 // Mode tanpa barge-in: bisukan mic selama Nona bicara
                 val speaking = System.currentTimeMillis() - lastPlayMs < 400
                 if (!prefs.liveBargeIn && speaking) continue
-                // Selama TalkBack bicara, yang dikirim ke Nona hanya hening — Nona tidak menjawab suara TalkBack
-                if (com.natan.nexa.wake.MicPolicy.a11ySpeaking(context, 600)) java.util.Arrays.fill(buf, 0.toByte())
-                val b64 = Base64.encodeToString(buf, 0, n, Base64.NO_WRAP)
-                send(JSONObject().put("realtimeInput", JSONObject().put("audio",
-                    JSONObject().put("data", b64).put("mimeType", "audio/pcm;rate=$rate"))))
+                // Pakai headset: TalkBack tidak masuk mic → suaramu selalu diteruskan, walau TalkBack sedang bicara.
+                // Speaker HP: selama TalkBack bicara, hanya suaramu yang jelas lebih keras yang diteruskan.
+                val now = System.currentTimeMillis()
+                if (now - headsetAt > 1000) { headsetAt = now; headset = com.natan.nexa.wake.MicPolicy.headsetConnected(context) }
+                if (!headset && com.natan.nexa.wake.MicPolicy.a11ySpeaking(context, 500)) {
+                    var sum = 0.0; var i = 0
+                    while (i + 1 < n) { val v = ((buf[i].toInt() and 0xff) or (buf[i + 1].toInt() shl 8)).toShort().toDouble(); sum += v * v; i += 2 }
+                    if (!gate.pass(kotlin.math.sqrt(sum / maxOf(1, n / 2)), now)) {
+                        preroll.addLast(buf.copyOf(n)); if (preroll.size > 2) preroll.removeFirst()
+                        java.util.Arrays.fill(buf, 0.toByte())
+                    } else while (preroll.isNotEmpty()) preroll.removeFirst().let { sendAudio(it, it.size) }
+                } else { gate.reset(); preroll.clear() }
+                sendAudio(buf, n)
             }
         }.apply { name = "nexa-mic"; start() }
     }

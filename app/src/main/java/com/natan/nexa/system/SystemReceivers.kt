@@ -21,6 +21,14 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         if (!Prefs(context).bool("wake_enabled")) return
+        // Dengan izin "Tampil di atas aplikasi lain": buka sebentar lalu kembali ke latar → pendengar menyala sendiri
+        if (Build.VERSION.SDK_INT >= 29 && android.provider.Settings.canDrawOverlays(context)) {
+            try {
+                context.startActivity(Intent(context, com.natan.nexa.MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("start_wake", true).putExtra("back_after", true))
+                return
+            } catch (_: Exception) {}
+        }
         if (Build.VERSION.SDK_INT >= 34) {
             Notifications.info(context, "NONA siap dipanggil", "Ketuk untuk mengaktifkan pendengar \"Nona\" setelah restart")
         } else {

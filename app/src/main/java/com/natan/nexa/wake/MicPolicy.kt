@@ -101,6 +101,35 @@ object MicPolicy {
         return a11yActive || System.currentTimeMillis() - a11yLastMs < tailMs
     }
 
+    /** Headset/earphone/soundcard terpasang → suara TalkBack hanya di telinga, tidak masuk ke mic. */
+    fun headsetConnected(ctx: Context): Boolean = try {
+        val types = setOf(android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES, android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            android.media.AudioDeviceInfo.TYPE_USB_HEADSET, android.media.AudioDeviceInfo.TYPE_USB_DEVICE,
+            android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+            26 /* BLE headset */, 23 /* alat bantu dengar */)
+        (ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager)
+            .getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in types }
+    } catch (_: Exception) { false }
+
+    /**
+     * Tanpa headset (TalkBack lewat speaker): selama TalkBack bicara, hanya suara yang jelas LEBIH KERAS daripada
+     * gema TalkBack (kamu bicara di dekat HP) yang diteruskan ke Nona.
+     */
+    class TalkbackGate {
+        private var floor = -1.0
+        private var frames = 0
+        private var openUntil = 0L
+        fun reset() { floor = -1.0; frames = 0; openUntil = 0L }
+        fun pass(rms: Double, now: Long): Boolean {
+            frames++
+            if (floor < 0) floor = rms
+            val loud = frames > 3 && rms > maxOf(floor * 2.5, 900.0)
+            if (loud) openUntil = now + 900
+            else floor = if (rms < floor) floor * 0.7 + rms * 0.3 else floor * 0.97 + rms * 0.03
+            return now < openUntil
+        }
+    }
+
     /**
      * Mic sedang dibutuhkan pihak lain → pendengar panggilan melepas mic:
      *  - keyboard tampil (mengetik dengan TalkBack / dikte suara keyboard)
