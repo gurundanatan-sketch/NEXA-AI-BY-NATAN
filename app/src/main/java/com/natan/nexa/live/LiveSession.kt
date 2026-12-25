@@ -582,6 +582,7 @@ class LiveSession(
         msg.optJSONObject("serverContent")?.let { sc ->
             sc.optJSONObject("inputTranscription")?.optString("text")?.let {
                 userText.append(it); lastActivity = System.currentTimeMillis()
+                if (it.isNotBlank()) heardAny = true
                 if (resumed && !replyGot && askedAt == 0L && it.isNotBlank()) watchResumed()
                 if (quiet) checkWakeFromQuiet(it)
             }
@@ -655,6 +656,8 @@ class LiveSession(
                 val idle = System.currentTimeMillis() - lastActivity > idleMs &&
                     System.currentTimeMillis() - lastPlayMs > idleMs && playQueue.isEmpty()
                 if (idle && running.get()) {
+                    if (prefs.bool("diag_log")) log("🩺 Suara terkirim ${sentBytes / (inRate * 2)} detik, yang keras ${voicedBytes / (inRate * 2)} detik. " +
+                        "Ucapanmu dikenali server: ${if (heardAny) "ya" else "TIDAK"}.")
                     sleep(if (guest) "🤫 Masih ada tamu di live — Nona diam lagi. Panggil \"${prefs.assistantName}\" kalau butuh."
                         else "💤 Nona tidur (tidak ada obrolan ${if (idleMs < 60000) "${idleMs / 1000} detik" else "${idleMs / 60000} menit"}). " +
                             "Panggil \"${prefs.assistantName}\" untuk lanjut — obrolan tetap diingat.")
@@ -680,8 +683,9 @@ class LiveSession(
         val minBuf = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val chunkBytes = rate * 2 * CHUNK_MS / 1000
         val rec = AudioRecord(
-            if (talkbackRoute || com.natan.nexa.wake.MicPolicy.talkbackOn(context)) com.natan.nexa.wake.MicPolicy.quietSource()
-            else if (tiktokShare) MediaRecorder.AudioSource.VOICE_RECOGNITION else MediaRecorder.AudioSource.VOICE_COMMUNICATION, rate,
+            // VOICE_COMMUNICATION = jalur suara telepon: jernih untuk ucapan & tidak membungkam TalkBack
+            if (tiktokShare && !com.natan.nexa.wake.MicPolicy.talkbackOn(context)) MediaRecorder.AudioSource.VOICE_RECOGNITION
+            else MediaRecorder.AudioSource.VOICE_COMMUNICATION, rate,
             AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
             maxOf(minBuf, chunkBytes * 4)
         )
@@ -705,7 +709,11 @@ class LiveSession(
             val preroll = ArrayDeque<ByteArray>()
             var headset = false
             var headsetAt = 0L
+            sentBytes = 0L; voicedBytes = 0L; heardAny = false
             fun sendAudio(b: ByteArray, len: Int) {
+                var i = 0; var peak = 0
+                while (i + 1 < len) { val v = abs(((b[i].toInt() and 0xff) or (b[i + 1].toInt() shl 8)).toShort().toInt()); if (v > peak) peak = v; i += 2 }
+                sentBytes += len; if (peak > 3000) voicedBytes += len
                 send(JSONObject().put("realtimeInput", JSONObject().put("audio",
                     JSONObject().put("data", Base64.encodeToString(b, 0, len, Base64.NO_WRAP)).put("mimeType", "audio/pcm;rate=$rate"))))
             }
@@ -748,6 +756,9 @@ class LiveSession(
     }
 
     // ------------------------------------------------------------------ DIAGNOSA MIC
+    @Volatile private var sentBytes = 0L
+    @Volatile private var voicedBytes = 0L
+    @Volatile private var heardAny = false
     @Volatile private var diagUntil = 0L
     @Volatile private var diagPeak = 0
     @Volatile private var diagLoud = 0L
