@@ -177,6 +177,7 @@ class MainActivity : AppCompatActivity() {
         if (com.natan.nexa.Prefs(this).bool("wake_enabled") && !LiveVoiceService.isActive && !WakeWordService.isRunning &&
             checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED)
             WakeWordService.start(this)
+        com.natan.nexa.system.Updater.auto(this)
     }
 
     @Deprecated("Deprecated in Java")

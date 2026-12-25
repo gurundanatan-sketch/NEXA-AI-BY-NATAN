@@ -309,6 +309,8 @@ class NexaBridge(private val act: MainActivity) {
         LiveVoiceService.toggle(act, "tombol Live di aplikasi")
     }
 
+    @JavascriptInterface fun checkUpdate() { Thread { com.natan.nexa.system.Updater.check(ctx, manual = true) }.start() }
+
     @JavascriptInterface fun setWake(on: Boolean) = act.runOnUiThread {
         prefs.put("wake_enabled", on)
         if (on) {

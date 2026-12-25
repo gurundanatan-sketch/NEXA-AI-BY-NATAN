@@ -70,4 +70,6 @@
   }
   fillApps();
   window.NEXA_SCRIPT_APPS = fillApps;
+  const up = document.getElementById('updateBtn');
+  if (up) up.addEventListener('click', () => { if (A.checkUpdate) A.checkUpdate(); });
 })();

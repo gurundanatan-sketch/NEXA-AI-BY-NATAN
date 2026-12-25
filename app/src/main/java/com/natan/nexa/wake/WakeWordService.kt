@@ -74,6 +74,7 @@ class WakeWordService : Service() {
                 "NONA AI siaga di latar belakang", null), type)
         isRunning = true
         stopped = false
+        com.natan.nexa.system.Updater.schedule(this)
         if (recognizer == null) main.post { startListening() }
         return START_STICKY
     }

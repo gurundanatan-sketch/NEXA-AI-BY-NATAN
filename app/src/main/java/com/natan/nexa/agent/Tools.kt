@@ -158,6 +158,7 @@ object Tools {
                 .put("duration_min", int("Durasi menit")), listOf("title", "start")))
         .apply {
             if (forLive) {
+                put(fn("perbarui_aplikasi", "Cek versi baru aplikasi Nona dan pasang bila ada. Panggil saat pengguna menyuruh memperbarui/update aplikasi."))
                 put(fn("end_conversation", "Matikan Live HANYA bila pengguna jelas menyuruh menutup/mematikan Live (mis. 'matiin live', 'tutup live')."))
                 put(fn("quiet_mode", "Nonaktifkan / mode diam: on=true saat pengguna menyuruh diam, nonaktif, matikan dirimu (\"Nona nonaktif\"), " +
                     "istirahat, tidur, atau 'sudah cukup' — mic dilepas, semua kembali normal, dan kamu bisa dipanggil lagi dengan suara; " +

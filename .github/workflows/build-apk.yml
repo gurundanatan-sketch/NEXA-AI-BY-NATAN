@@ -64,8 +64,7 @@ jobs:
           NEXA_KEYSTORE_PASSWORD: ${{ secrets.NEXA_KEYSTORE_PASSWORD }}
           NEXA_KEY_ALIAS: ${{ secrets.NEXA_KEY_ALIAS }}
           NEXA_KEY_PASSWORD: ${{ secrets.NEXA_KEY_PASSWORD }}
-          # Premium (sementara nonaktif) & Firebase (tools/setup_firebase.sh)
-          NEXA_PREMIUM_SECRET: ${{ secrets.NEXA_PREMIUM_SECRET }}
+          # Firebase (tools/setup_firebase.sh)
           NEXA_FB_API_KEY: ${{ secrets.NEXA_FB_API_KEY }}
           NEXA_FB_PROJECT_ID: ${{ secrets.NEXA_FB_PROJECT_ID }}
           NEXA_FB_WEB_CLIENT_ID: ${{ secrets.NEXA_FB_WEB_CLIENT_ID }}
@@ -82,6 +81,18 @@ jobs:
         with:
           name: NEXA-AI-BY-NATAN-apk
           path: out/*.apk
+
+      # Dipakai pembaruan otomatis di aplikasi. Hanya APK bertanda tangan pribadi, dan TIDAK terbit
+      # bila token server pribadi terisi (supaya token itu tidak tersebar).
+      - name: Terbitkan pembaruan
+        if: github.ref == 'refs/heads/main' && env.KEYSTORE_B64 != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_TOKEN: ${{ secrets.NEXA_APP_TOKEN }}
+        run: |
+          if [ -n "$APP_TOKEN" ]; then echo "::warning::NEXA_APP_TOKEN terisi - rilis publik dilewati."; exit 0; fi
+          gh release create "build-${{ github.run_number }}" out/*.apk --target "$GITHUB_SHA" \
+            --title "NONA AI 9.0.${{ github.run_number }}" --notes "Pembaruan otomatis" --latest
 
       - name: Rilis GitHub (saat push tag v*)
         if: startsWith(github.ref, 'refs/tags/v')

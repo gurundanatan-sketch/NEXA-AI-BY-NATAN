@@ -26,7 +26,8 @@ android {
         buildConfigField("String", "SERVER_URL", secret("NEXA_SERVER_URL"))
         buildConfigField("String", "APP_TOKEN", secret("NEXA_APP_TOKEN"))
         // Rahasia kode Premium (Premium sementara dinonaktifkan — lihat Premium.kt)
-        buildConfigField("String", "PREMIUM_SECRET", secret("NEXA_PREMIUM_SECRET"))
+        // APK diterbitkan publik (pembaruan otomatis) → rahasia Premium TIDAK ditanam di aplikasi.
+        buildConfigField("String", "PREMIUM_SECRET", "\"\"")
         // Firebase (login email/Google, kunci TikTok & katalog sound effect) — diisi tools/setup_firebase.sh
         buildConfigField("String", "FB_API_KEY", secret("NEXA_FB_API_KEY"))
         buildConfigField("String", "FB_PROJECT_ID", secret("NEXA_FB_PROJECT_ID"))

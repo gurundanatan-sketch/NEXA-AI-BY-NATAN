@@ -134,6 +134,7 @@ class ToolExecutor(context: Context, private val log: (String) -> Unit) {
             "tiktok_connect" -> TikTokLiveManager.connect(app, a.getString("username"))
             "tiktok_disconnect" -> TikTokLiveManager.disconnect(app)
             "tiktok_stats" -> TikTokLiveManager.stats()
+            "perbarui_aplikasi" -> withContext(Dispatchers.IO) { com.natan.nexa.system.Updater.check(app, manual = true) }
             "sutradara" -> when (a.optString("aksi")) {
                 "nyalakan" -> { prefs.put("director_on", true); com.natan.nexa.director.Director.start(app)
                     "OK: sutradara AI menyala, memantau saat TikTok tampil di layar" }
