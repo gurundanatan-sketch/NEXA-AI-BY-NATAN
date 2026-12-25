@@ -644,7 +644,6 @@ class LiveSession(
      * Tutup sesi otomatis bila tidak ada percakapan selama live_idle_sec (hemat kuota).
      * Saat ada tamu di live TikTok: diam lagi lebih cepat (tt_guest_requiet_sec) setelah selesai dipakai.
      */
-    @Volatile private var kbSince = 0L
     private fun startIdleWatch() {
         Thread {
             while (running.get()) {
@@ -652,14 +651,6 @@ class LiveSession(
                 val guest = com.natan.nexa.tiktok.LiveCompanion.guestPresent && prefs.bool("tt_guest_quiet")
                 val idleMs = if (guest) prefs.int("tt_guest_requiet_sec").coerceAtLeast(5) * 1000L
                     else prefs.int("live_idle_sec") * 1000L
-                // Keyboard terbuka (mengetik / dikte) & Nona sedang tidak bicara/bekerja → tidur, lepaskan mic & audio
-                val kb = com.natan.nexa.accessibility.NexaAccessibilityService.instance?.keyboardOpen() == true
-                if (kb) { if (kbSince == 0L) kbSince = System.currentTimeMillis() } else kbSince = 0L
-                if (!guest && kbSince > 0 && System.currentTimeMillis() - kbSince > 3000 &&
-                    System.currentTimeMillis() - lastActivity > 4000 && System.currentTimeMillis() - lastPlayMs > 2000 && playQueue.isEmpty()) {
-                    sleep("⌨️ Keyboard terbuka — Nona tidur supaya TalkBack & dikte lancar. Panggil \"${prefs.assistantName}\" kalau butuh.")
-                    break
-                }
                 if (idleMs <= 0) continue
                 val idle = System.currentTimeMillis() - lastActivity > idleMs &&
                     System.currentTimeMillis() - lastPlayMs > idleMs && playQueue.isEmpty()
@@ -689,7 +680,8 @@ class LiveSession(
         val minBuf = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val chunkBytes = rate * 2 * CHUNK_MS / 1000
         val rec = AudioRecord(
-            if (tiktokShare || talkbackRoute) MediaRecorder.AudioSource.VOICE_RECOGNITION else MediaRecorder.AudioSource.VOICE_COMMUNICATION, rate,
+            if (talkbackRoute || com.natan.nexa.wake.MicPolicy.talkbackOn(context)) com.natan.nexa.wake.MicPolicy.quietSource()
+            else if (tiktokShare) MediaRecorder.AudioSource.VOICE_RECOGNITION else MediaRecorder.AudioSource.VOICE_COMMUNICATION, rate,
             AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
             maxOf(minBuf, chunkBytes * 4)
         )
@@ -717,7 +709,20 @@ class LiveSession(
                 send(JSONObject().put("realtimeInput", JSONObject().put("audio",
                     JSONObject().put("data", Base64.encodeToString(b, 0, len, Base64.NO_WRAP)).put("mimeType", "audio/pcm;rate=$rate"))))
             }
+            var checkedAt = 0L
+            var yielded = false
             while (running.get() && recorder === rec) {
+                // Dikte suara / aplikasi lain merekam → lepaskan mic sebentar, sambungan Nona tetap hidup
+                if (talkbackRoute && System.currentTimeMillis() - checkedAt > 400) {
+                    checkedAt = System.currentTimeMillis()
+                    val busy = com.natan.nexa.wake.MicPolicy.otherRecording(context, rec.audioSessionId)
+                    if (busy != yielded) {
+                        yielded = busy
+                        try { if (busy) rec.stop() else rec.startRecording() } catch (_: Exception) {}
+                        log(if (busy) "🎤 Aplikasi lain memakai mic (dikte) — Nona berhenti mendengar sebentar." else "🎤 Nona mendengar lagi.")
+                    }
+                }
+                if (yielded) { try { Thread.sleep(200) } catch (_: InterruptedException) {}; continue }
                 val n = rec.read(buf, 0, buf.size)
                 if (n <= 0) continue
                 if (diagUntil > 0) diagLevel(buf, n)

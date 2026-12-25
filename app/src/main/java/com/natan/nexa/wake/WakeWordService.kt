@@ -302,7 +302,8 @@ class WakeWordService : Service() {
             AgentRunner.log("🩺 Pendengar mandiri gagal dimuat (${e.message?.take(300)}), pakai pengenal Google."); return false
         }
         val min = AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        val rec = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000, AudioFormat.CHANNEL_IN_MONO,
+        val source = if (MicPolicy.talkbackOn(this)) MicPolicy.quietSource() else MediaRecorder.AudioSource.VOICE_RECOGNITION
+        val rec = AudioRecord(source, 16000, AudioFormat.CHANNEL_IN_MONO,
             AudioFormat.ENCODING_PCM_16BIT, maxOf(min, WakeEngine.CHUNK * 2 * 4))
         if (rec.state != AudioRecord.STATE_INITIALIZED) { rec.release(); engine.close(); return false }
         val sens = prefs.int("wake_sens").coerceIn(1, 5)
@@ -381,7 +382,8 @@ class WakeWordService : Service() {
                         d <= distThr!!
                     }
                     var hit = hit0
-                    if (hit && voiceGate != null) {
+                    // Pakai headset: mic dekat mulutmu & TalkBack tak masuk → tidak perlu saringan rekaman (mic-nya bisa beda)
+                    if (hit && voiceGate != null && !headset) {
                         val d = voiceGate.distance(engine.embeddings)
                         if (d > voiceThr!!) {
                             hit = false; engine.reset()

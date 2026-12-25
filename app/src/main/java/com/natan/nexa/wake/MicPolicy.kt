@@ -132,6 +132,22 @@ object MicPolicy {
     }
 
     /**
+     * TalkBack memantau rekaman bertipe MIC / VOICE_RECOGNITION: selama ada, ia mendiamkan pembacaan otomatis
+     * (ketikan, aplikasi berikutnya, pengumuman). Saat TalkBack menyala, Nona merekam dengan tipe lain.
+     */
+    fun talkbackOn(ctx: Context): Boolean =
+        (ctx.getSystemService(Context.ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager).isTouchExplorationEnabled
+
+    fun quietSource(): Int = if (android.os.Build.VERSION.SDK_INT >= 29) android.media.MediaRecorder.AudioSource.VOICE_PERFORMANCE
+        else android.media.MediaRecorder.AudioSource.UNPROCESSED
+
+    /** Ada aplikasi lain yang sedang merekam (mis. dikte suara keyboard)? */
+    fun otherRecording(ctx: Context, ownSession: Int): Boolean = try {
+        (ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager).activeRecordingConfigurations
+            .any { it.clientAudioSessionId != ownSession }
+    } catch (_: Exception) { false }
+
+    /**
      * Mic sedang dibutuhkan pihak lain → pendengar panggilan melepas mic:
      *  - keyboard tampil (mengetik dengan TalkBack / dikte suara keyboard)
      *  - aplikasi lain sedang merekam (mis. dikte Google, rekam suara, panggilan)
@@ -142,6 +158,7 @@ object MicPolicy {
             val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
             if (own != null) {
                 if (own.activeRecordingConfiguration?.isClientSilenced == true) return true
+                if (talkbackOn(ctx) && otherRecording(ctx, own.audioSessionId)) return true
             } else if (am.activeRecordingConfigurations.isNotEmpty()) return true
         } catch (_: Exception) {}
         return false

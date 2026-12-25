@@ -24,7 +24,10 @@ import java.net.URL
 /** Pembaruan otomatis: unduh APK rilis terbaru dari GitHub lalu pasang. */
 object Updater {
     private const val API = "https://api.github.com/repos/gurundanatan-sketch/NEXA-AI-BY-NATAN/releases/latest"
-    private const val EVERY_MS = 6 * 60 * 60 * 1000L
+    private const val EVERY_MS = 30 * 60 * 1000L
+    private var screen: java.lang.ref.WeakReference<android.app.Activity>? = null
+    private var asking = false
+    private var laterUntil = 0L
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var busy = false
     private var scheduled = false
@@ -37,8 +40,11 @@ object Updater {
     /** Cek otomatis (paling sering tiap 6 jam), di latar. */
     fun auto(ctx: Context) {
         val app = ctx.applicationContext
+        if (ctx is android.app.Activity) screen = java.lang.ref.WeakReference(ctx)
         val sp = app.getSharedPreferences("updater", Context.MODE_PRIVATE)
-        if (System.currentTimeMillis() - sp.getLong("checked", 0) < EVERY_MS) return
+        // Aplikasi dibuka & ada versi yang menunggu → tawarkan lagi tanpa menunggu jadwal
+        val pending = ctx is android.app.Activity && 100 + sp.getInt("pending", -100) > BuildConfig.VERSION_CODE
+        if (!pending && System.currentTimeMillis() - sp.getLong("checked", 0) < EVERY_MS) return
         Thread { check(app, manual = false) }.start()
     }
 
@@ -64,10 +70,7 @@ object Updater {
             val assets = json.getJSONArray("assets")
             val asset = (0 until assets.length()).map { assets.getJSONObject(it) }.firstOrNull { it.getString("name").endsWith(".apk") }
                 ?: return done(app, manual, "Rilis baru belum berisi APK.")
-            if (!manual && LiveVoiceService.isActive) {      // jangan memotong obrolan
-                app.getSharedPreferences("updater", Context.MODE_PRIVATE).edit().putLong("checked", 0).apply()
-                return "Ditunda sampai obrolan selesai."
-            }
+            if (!manual) { offer(app, run); return "Ada versi baru 9.0.$run." }
             if (!app.packageManager.canRequestPackageInstalls()) {
                 val i = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${app.packageName}"))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -89,6 +92,29 @@ object Updater {
             return done(app, manual, "Gagal memeriksa pembaruan: ${e.message?.take(80)}")
         } finally {
             busy = false
+        }
+    }
+
+    /** Tawarkan unduhan: dialog bila aplikasi sedang tampil, notifikasi (sekali per versi) bila tidak. */
+    private fun offer(app: Context, run: Int) {
+        val sp = app.getSharedPreferences("updater", Context.MODE_PRIVATE)
+        sp.edit().putInt("pending", run).apply()
+        main.post {
+            val a = screen?.get()
+            if (a != null && MainActivity.visible && !a.isFinishing) {
+                if (asking || System.currentTimeMillis() < laterUntil) return@post
+                asking = true
+                android.app.AlertDialog.Builder(a)
+                    .setTitle("Ada Nona versi baru 9.0.$run")
+                    .setMessage("Unduh dan pasang sekarang?")
+                    .setPositiveButton("Unduh sekarang") { _, _ -> Thread { check(app, manual = true) }.start() }
+                    .setNegativeButton("Nanti") { _, _ -> laterUntil = System.currentTimeMillis() + 6 * 60 * 60 * 1000L }
+                    .setOnDismissListener { asking = false }
+                    .show()
+            } else if (sp.getInt("notified", 0) != run) {
+                sp.edit().putInt("notified", run).apply()
+                Notifications.info(app, "Ada Nona versi baru 9.0.$run", "Ketuk untuk membuka Nona dan mengunduh")
+            }
         }
     }
 
